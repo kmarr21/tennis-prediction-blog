@@ -1,0 +1,193 @@
+---
+title: "The Data"
+---
+
+## Data Sources
+
+I used three primary data sources for this project.
+
+**Jeff Sackmann's tennis_atp repository** is the backbone. About 248K matches and 66K players from 2000–2024, including match results, player bios, weekly rankings, and match statistics. 248K matches is more than enough for rating systems and even the GAT. The limitation is more about feature richness than sample size, which is part of why I'm interested in point-by-point data for future work.
+
+**Tennis Abstract** provided the surface speed index, Elo methodology reference, and serve/return benchmarks. This is the gold-standard baseline I'm comparing against. When I say I "used TennisAbstract's Elo model," what I really mean is that I used a blog post where they described their basic math and some of the surface-specific adjustments they made and what they used as their k constant. They allude to other changes that they do not reveal. I did not expect my Elo model to be as good (indeed, my basic surface-specific Elo ended up with a 68.6% accuracy and 0.2 Brier, so, a good baseline, but nothing special either).
+
+**The Match Charting Project** is crowdsourced point-by-point data (also run by Sackmann) covering about 6K matches and 851K individual points. Shot sequences, serve directions, point contexts. Important caveat: the point-by-point data was not utilized in this version of the project due to time constraints. Processing 851K points into meaningful features requires sequence modeling, which is essentially a second project. I prioritized getting the full pipeline working with aggregate statistics first. The proposed future work I wanted to do using this data is discussed at the end of this blog. (That said, I did write all the import code to add the point-by-point data to the neo4j database and align it with the correct match. I just would have had to re-run this after the database crash which I ran out of time for.)
+
+## Scope Decisions
+
+I focused on ATP Men's Singles from 2000–2024: 25 years of consistent, well-documented data. I excluded WTA, doubles, and pre-2000 matches due to sparser statistics and not needing that much data for proof of concept and stabilizing ranking-based systems. Theoretically these algorithms could be trained and run almost the exact same way on WTA data; but since the WTA contains a completely different set of players, it's a separate modeling problem than this one.
+
+I also excluded Futures and ITF events because of data quality issues that make them unreliable for model training. Tracking players as they rise through levels could be valuable future work, but the data quality tradeoffs aren't worth it for this initial system.
+
+The rationale: focus on more complete data with sufficient coverage first; later, extend to less clean, more difficult-to-parse and analyze data.
+
+## Point-by-Point Data: A Technical Challenge
+
+The Match Charting Project has incredible point-by-point data, but it uses completely different identifiers than ATP data. A match like "Djokovic vs Federer, Wimbledon 2019 Final" has different IDs in each dataset. The datasets were created independently; there's no shared key.
+
+I solved this with fuzzy matching on player names + tournament + date + round to align MCP matches to their corresponding ATP match nodes in Neo4j. I also had to make some manual mappings when I was aware tournament names had changed (Master's Cup → ATP Finals).
+
+What I built in the original database:
+
+- Point nodes with serve codes, rally sequences, scores
+- `HAS_POINT` relationships connecting matches to points
+- `NEXT_POINT` relationships for chronological sequences
+- ~851,000 point records from ~6,000 charted matches
+
+Point-by-point data was successfully imported into the original database but was not re-imported after the crash/rebuild due to time constraints. The fuzzy matching pipeline exists and works for later project extensions.
+
+My current model pipeline uses PlayerStats aggregations and feature engineering; point-level data enables future granular shot-by-shot style analysis rather than style inferences made off of summary stats. The value of point-by-point data over aggregated stats is that you can see *how* players win points/returns/etc. Rally patterns, serve placement sequences, pressure-point behavior are all things that summary stats obscure.
+
+## Why Neo4j?
+
+I chose Neo4j because tennis is fundamentally about relationships: who beat whom, on what surface, at what stage.
+
+Relational databases store data in tables and make connections via foreign keys; queries require JOIN operations. Graph databases store data as nodes, connections are stored directly, and so queries traverse naturally. In Neo4j, relationships are stored as direct pointers, so you get constant time per hop regardless of the database size. Tennis, being fundamentally about relationships (who beat who, on what surface, at what tournament), benefits from this.
+
+**Graph databases excel when relationships ARE the query**: which is perfect for tennis data, which is largely reliant on H2H.
+
+Why Neo4j specifically for my use case:
+
+- **Natural H2H**: in a graph database, H2H records are just graph traversals. No slow, excessive JOINs.
+- **Efficient transitive analysis**: "players who beat Nadal on clay" is one query. Try doing that efficiently in SQL.
+- **Temporal integrity**: every stats/rating node has a date, so it's easy to query "give me everything available BEFORE this match" without data leakage.
+- **GAT-ready**: graph structure is easy to parse/process for input to GATs and graph networks.
+
+For simple queries, SQL works fine. But multi-hop relationship queries (H2H filtered by surface, opponent quality, recency) become increasingly complex and slow with relational databases. Graph databases handle this natively. For my ~250K matches, the difference is noticeable on complex queries.
+
+I also just wanted to learn how to use a graph database system. I'd heard Neo4j mentioned in a lot of papers before and thought it would be a useful skill to understand.
+
+Here is an example Cypher query:
+
+```
+MATCH (p:Player)-[:WON]->(m:Match)<-[:LOST]-(opponent:Player)
+WHERE p.last_name = 'Federer'
+RETURN opponent.last_name, m.score
+```
+
+Translation: starting at Player node `p`, follow an outgoing "WON" relationship to a Match (`m`); from that same Match, follow an incoming "LOST" relationship to find the opponent. Filter to only matches where the winner is 'Federer.' Return the loser's name and the final score.
+
+![Relational vs. graph database structure. Many JOINs = slow queries; direct traversal = fast queries.](images/neo4j_basic.png){width=85%}
+
+### Database Schema
+
+Player is the central node, connected to matches via WON/LOST relationships that carry contextual properties like rank, seed, and age at match time.
+
+The temporal nodes (Ranking, ELO, Glicko2, StyleFactor, and PlayerStats) each have a date property for time-travel queries. The key design feature is **temporal snapshots**: all rating/stats nodes have a DATE property, so I can query `"Get stats WHERE date < match_date"`. This ensures predictions use only historical data. PlayerStats has one node per player per week. No data leakage in ML models.
+
+PlayerStats is the heavyweight: **191 properties per player per week**, including `stats_52w_*`, `stats_8w_*`, `stats_4w_*`, surface stats, pressure stats, and more. Rolling windows (52-week, 8-week, 4-week, 2-week) cover serve stats, return stats, break points, plus surface-specific performance, pressure metrics, and streak indicators.
+
+Core nodes:
+
+- **Player**: id, name, hand, DOB, country, height
+- **Match**: id, score, round, minutes, w_ace, l_ace, w_df, l_df, + ~30 other match stats
+- **Tournament**: id, name, date, surface, level, draw_size
+- **Ranking**: date, rank, points
+- **ELO**: overall, hard, clay, grass
+- **Glicko2**: rating_overall, rd_overall, rating_[surface], rd_[surface]
+- **StyleFactor**: elo_factors[5], glicko_factors[5]
+
+Key relationships: `:HAS_RANKING`, `:HAS_ELO`, `:HAS_GLICKO2`, `:HAS_STYLE_FACTORS`, `:HAS_STATS`, `:PLAYED_IN`, `:WON` (rank, seed, age), `:LOST` (rank, seed, age).
+
+Why this is good for tennis: H2H is natural as a traversal. Transitive analysis (A beat B beat C) is easy. Time-travel queries are easy. Rich relationships carry properties. And it's perfect for GAT/GNN input.
+
+![Full database schema](images/neo4j_detailed.png){width=100%}
+
+| Entity | Count |
+|--------|-------|
+| Matches | ~248,895 |
+| Players | ~65,989 |
+| Tournaments | ~7,370 |
+| Rankings | ~2.2M |
+| PlayerStats | Millions (one per player per week) |
+
+Thinking in nodes and relationships made feature engineering more intuitive. Practically, I extracted features to tensors for PyTorch, but the graph mental model shaped the design.
+
+## The Database Crash
+
+While working on this project, I did have my database crash on me (memory over-allocation due to severe swap usage) while trying to read/write too much data at once on my 16GB MacBook. I had two scripts running, which were not batched properly, and I set the second script running before I went out and so was not actively monitoring the swap/heap space. Lesson learned!
+
+This is also because (as I learned after) Neo4j's config file is configured to operate on a 64GB system. It has handling in place for memory size and preventing overloading, but this handling did not help me because it assumed I still had plenty of space left, because I had not decreased the configurations to protect a 16GB system. Another good lesson learned!
+
+### What Happened
+
+Neo4j heap was set to 8GB max (expecting a 64GB machine). Page cache was 4GB. This meant ~12GB just for Neo4j. Chrome was eating 10–15GB (I was doing other work and had other windows open while running this). So my total demand was ~22–27GB on a 16GB machine.
+
+macOS realized it was out of RAM, started moving things to swap (disk) to cope. With 17GB in swap, everything became extremely slow and unusable because disk access is about 1000x slower than RAM. System became unstable, then crashed.
+
+Basically, by trying to run two scripts that accessed my database and were not properly batched for current system constraints, I overloaded my RAM, which forced excessive swap usage, which caused the instability.
+
+Files were corrupted and un-scrapable since Neo4j uses a proprietary binary tree storage structure that cannot be parsed without a relationships file, of which mine was the corrupted file. I had to rebuild from scratch. The import scripts and source data were intact, so it was time lost, not data lost.
+
+### What I Fixed
+
+I updated the Neo4j config file to be more suited to my 16GB system:
+
+| Memory Type | Purpose | Config |
+|---|---|---|
+| **Heap Memory** | Neo4j's "working memory" for active operations: query results, transaction state, query planning, object creation | 5GB |
+| **Page Cache** | Caches actual database data from disk into RAM; makes reads faster by keeping frequently-accessed nodes/relationships in memory | 5GB |
+| **Transaction Memory** | Subset of heap allocated specifically for transactions; limits how much data can be moving during reads/writes; prevents single query from consuming all heap | 2GB |
+| **System/OS Memory** | What's left for macOS, Chrome, Python scripts, etc. | ~6GB |
+
+Disk swap is used by the OS if Neo4j is taking too much. It's ~1000x slower than RAM and can lead to crashes.
+
+I also used more conservative batching approaches and did not run two scripts at once on the database: hundreds of players at a time instead of thousands for PlayerStats imports, using memory cleanup (explicit `gc.collect()`) after each batch, separating transactions (each batch commits separately), and being good about pre-import best practices (closing Chrome entirely, waiting for swap to drop, monitoring activity).
+
+The key insight: database size isn't limited by RAM since it's stored on disk. Heap is just working memory. You can have millions of nodes with 5GB heap as long as you batch properly.
+
+## How the Final Data Was Divided
+
+All models were evaluated on Grand Slam and Masters tournaments with strict temporal integrity: predictions for each tournament use only data available before that tournament's start date. No future information leaks into any prediction.
+
+Each model group had different coverage depending on data requirements. Some tournaments were cancelled due to COVID or other circumstances.
+
+```
+Predictions by model group:
+
+Base Models:
+  Total rows:      57,932
+  Unique match_ids: 6,835
+  Number of models: 9
+
+NMF Models:
+  Total rows:      190,736
+  Unique match_ids: 6,820
+  Number of models: 28
+
+GAT Models:
+  Total rows:      96,220
+  Unique match_ids: 9,622
+  Number of models: 10
+```
+
+![Model prediction coverage across tournaments and years. Orange = base/NMF only, green = all models made predictions, blue = GAT only.](images/pred_coverage.png){width=100%}
+
+Base models evaluated earlier years (2008, 2012, 2016); GAT evaluated 2019–2024 since it needed the earlier years for training. Some tournaments like Monte Carlo and Madrid only have GAT predictions because they fall outside the base model evaluation windows.
+
+For the final cross-model comparison, I filtered to **2,762 common matches** where all 10 final models made predictions. Each model has different data requirements and coverage, so the 2,762 is the intersection where ALL models could make predictions. This ensures apples-to-apples comparison.
+
+```
+Common matches across all models: 2,762
+
+After filtering to common matches:
+  ELO:                    2,762 predictions
+  ELO Surface:            2,762 predictions
+  Glicko-2:               2,762 predictions
+  Glicko-2 Surface:       2,762 predictions
+  ELO + NMF:              2,762 predictions
+  ELO Surface + NMF:      2,762 predictions
+  Glicko-2 + NMF:         2,762 predictions
+  Glicko-2 Surface + NMF: 2,762 predictions
+  GAT (Best Acc):         2,762 predictions
+  GAT (Best Cal):         2,762 predictions
+```
+
+### GAT Data Splits
+
+The GAT uses a strict temporal split: train on 2008–2015, validate on 2016–2018, test on 2019–2024. Every tournament follows the same temporal boundary, with no data leakage across the split. Gray cells in the coverage chart are COVID cancellations (Wimbledon 2020, Shanghai 2020–2022).
+
+This mirrors real deployment: train on historical data, predict future matches. I didn't use cross-validation because time-series data requires temporal splits. Cross-validation would leak future information into training, which is unrealistic for actual match prediction. The validation period is three years (2016–2018), balancing having enough data to tune hyperparameters while preserving test data for final evaluation.
+
+Ideally in future work it would be nice to implement walk-forward validation and predict on every tournament using all previous tournaments, but that was not in scope for this current project. 
+
+![GAT temporal data split](images/GAT_split.png){width=100%}

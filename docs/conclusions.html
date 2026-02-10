@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.8.27">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Conclusions &amp; Future Work – Beyond Tennis Elo</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/axe/axe-check.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-ed96de9b727972fe78a7b5d16c58bf87.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-5ad531ca4068153a7cacce5702c7a0b2.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+<link rel="stylesheet" href="styles.css">
+</head>
+
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="./index.html">
+    <span class="navbar-title">Beyond Tennis Elo</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="./index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./introduction.html"> 
+<span class="menu-text">Introduction</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./data.html"> 
+<span class="menu-text">Data</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./methods.html"> 
+<span class="menu-text">Methods</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./base-models.html"> 
+<span class="menu-text">Base Models</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./nmf-models.html"> 
+<span class="menu-text">NMF Models</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./gat-models.html"> 
+<span class="menu-text">GAT Models</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./results.html"> 
+<span class="menu-text">Results</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link active" href="./conclusions.html" aria-current="page"> 
+<span class="menu-text">Conclusions &amp; Future Work</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./references.html"> 
+<span class="menu-text">References</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/kmarr21/ATPTennisPrediction"> <i class="bi bi-github" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#which-model-is-best" id="toc-which-model-is-best" class="nav-link active" data-scroll-target="#which-model-is-best">Which Model is “Best”?</a>
+  <ul class="collapse">
+  <li><a href="#the-accuracy-calibration-tradeoff" id="toc-the-accuracy-calibration-tradeoff" class="nav-link" data-scroll-target="#the-accuracy-calibration-tradeoff">The Accuracy-Calibration Tradeoff</a></li>
+  <li><a href="#my-overall-pick" id="toc-my-overall-pick" class="nav-link" data-scroll-target="#my-overall-pick">My Overall Pick</a></li>
+  </ul></li>
+  <li><a href="#key-findings" id="toc-key-findings" class="nav-link" data-scroll-target="#key-findings">Key Findings</a>
+  <ul class="collapse">
+  <li><a href="#nmf-style-factors-universally-improve-base-models" id="toc-nmf-style-factors-universally-improve-base-models" class="nav-link" data-scroll-target="#nmf-style-factors-universally-improve-base-models">1. NMF Style Factors Universally Improve Base Models</a></li>
+  <li><a href="#accuracy-and-calibration-are-genuinely-different-optimization-targets" id="toc-accuracy-and-calibration-are-genuinely-different-optimization-targets" class="nav-link" data-scroll-target="#accuracy-and-calibration-are-genuinely-different-optimization-targets">2. Accuracy and Calibration Are Genuinely Different Optimization Targets</a></li>
+  <li><a href="#model-strengths-depend-on-context" id="toc-model-strengths-depend-on-context" class="nav-link" data-scroll-target="#model-strengths-depend-on-context">3. Model Strengths Depend on Context</a></li>
+  <li><a href="#glicko-2-models-are-very-accurate-but-chronically-underconfident" id="toc-glicko-2-models-are-very-accurate-but-chronically-underconfident" class="nav-link" data-scroll-target="#glicko-2-models-are-very-accurate-but-chronically-underconfident">4. Glicko-2 Models Are Very Accurate but Chronically Underconfident</a></li>
+  <li><a href="#the-interesting-meta-finding" id="toc-the-interesting-meta-finding" class="nav-link" data-scroll-target="#the-interesting-meta-finding">5. The Interesting Meta-Finding</a></li>
+  </ul></li>
+  <li><a href="#future-work" id="toc-future-work" class="nav-link" data-scroll-target="#future-work">Future Work</a>
+  <ul class="collapse">
+  <li><a href="#walk-forward-validation-for-gat" id="toc-walk-forward-validation-for-gat" class="nav-link" data-scroll-target="#walk-forward-validation-for-gat">1. Walk-Forward Validation for GAT</a></li>
+  <li><a href="#post-hoc-recalibration-for-glicko-2-based-models" id="toc-post-hoc-recalibration-for-glicko-2-based-models" class="nav-link" data-scroll-target="#post-hoc-recalibration-for-glicko-2-based-models">2. Post-Hoc Recalibration for Glicko-2 Based Models</a></li>
+  <li><a href="#ensemble-models" id="toc-ensemble-models" class="nav-link" data-scroll-target="#ensemble-models">3. Ensemble Models</a></li>
+  <li><a href="#point-by-point-pbp-strategy-vectors" id="toc-point-by-point-pbp-strategy-vectors" class="nav-link" data-scroll-target="#point-by-point-pbp-strategy-vectors">4. Point-by-Point (PBP) Strategy Vectors</a></li>
+  </ul></li>
+  <li><a href="#what-i-learned" id="toc-what-i-learned" class="nav-link" data-scroll-target="#what-i-learned">What I Learned</a>
+  <ul class="collapse">
+  <li><a href="#technicalengineering" id="toc-technicalengineering" class="nav-link" data-scroll-target="#technicalengineering">Technical/Engineering</a></li>
+  <li><a href="#conceptualml" id="toc-conceptualml" class="nav-link" data-scroll-target="#conceptualml">Conceptual/ML</a></li>
+  </ul></li>
+  <li><a href="#what-i-liked-best" id="toc-what-i-liked-best" class="nav-link" data-scroll-target="#what-i-liked-best">What I Liked Best</a></li>
+  <li><a href="#next-up" id="toc-next-up" class="nav-link" data-scroll-target="#next-up">Next Up</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Conclusions &amp; Future Work</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="which-model-is-best" class="level2">
+<h2 class="anchored" data-anchor-id="which-model-is-best">Which Model is “Best”?</h2>
+<p>Summarily: <strong>it depends on what you’re trying to do.</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 44%">
+<col style="width: 30%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Goal</th>
+<th>Recommended Model</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Just want to know who wins</td>
+<td>Glicko-2 Surface + NMF</td>
+<td>81% accuracy: don’t worry about the probabilities</td>
+</tr>
+<tr class="even">
+<td>Betting or need trustworthy probabilities</td>
+<td>Elo Surface + NMF</td>
+<td>Its numbers actually mean what they say</td>
+</tr>
+<tr class="odd">
+<td>Overall prediction quality / academic benchmarking</td>
+<td>GAT (Best Cal)</td>
+<td>Best Brier, best balance across metrics</td>
+</tr>
+</tbody>
+</table>
+<section id="the-accuracy-calibration-tradeoff" class="level3">
+<h3 class="anchored" data-anchor-id="the-accuracy-calibration-tradeoff">The Accuracy-Calibration Tradeoff</h3>
+<p>This project revealed a core tension that each model family handles differently:</p>
+<p><strong>Glicko-2 + NMF</strong> wins accuracy by being conservative. When it says 75%, those matches are actually near-certain; it’s accurate but its probabilities are compressed and unreliable.</p>
+<p><strong>Elo models</strong> are the opposite — they use the full probability range and are well-calibrated, but that means they confidently back favorites who sometimes lose. They can’t detect style-based upsets.</p>
+<p><strong>GAT</strong> sits in the middle as the best generalist. It’s the most confident, best Brier, and a decent accuracy, but it doesn’t win either metric outright.</p>
+<p><strong>The takeaway:</strong> there’s no model that dominates everything. Each makes a different tradeoff, and understanding <em>why</em> helps you pick the right one for your use case.</p>
+</section>
+<section id="my-overall-pick" class="level3">
+<h3 class="anchored" data-anchor-id="my-overall-pick">My Overall Pick</h3>
+<p>If I had to pick one model to use for everything, it’s <strong>GAT (h64) Best Cal</strong>:</p>
+<ul>
+<li>Best Brier score (the gold standard for probabilistic prediction)</li>
+<li>Best AUC (it knows which matches are easy versus hard)</li>
+<li>Reasonable calibration</li>
+<li>Only 5-6% behind on accuracy</li>
+</ul>
+<p>But I want to give <strong>Elo Surface + NMF</strong> special recognition as the <strong>most honest model</strong>; its probabilities actually mean what they say. That’s rare. Most models either hedge too much or commit too much. Elo Surface + NMF does neither, and that makes it the most useful for real-world applications like betting or risk assessment where you need to trust the numbers. This probably explains why most of the SOP models (esp.&nbsp;for market making) use Elo-based proprietary models.</p>
+</section>
+</section>
+<section id="key-findings" class="level2">
+<h2 class="anchored" data-anchor-id="key-findings">Key Findings</h2>
+<section id="nmf-style-factors-universally-improve-base-models" class="level3">
+<h3 class="anchored" data-anchor-id="nmf-style-factors-universally-improve-base-models">1. NMF Style Factors Universally Improve Base Models</h3>
+<p>Every NMF variant beats its base model on both accuracy AND Brier. The improvement is statistically significant (p&lt;0.001) across all comparisons. Style factors capture matchup-specific information that single-number ratings miss.</p>
+</section>
+<section id="accuracy-and-calibration-are-genuinely-different-optimization-targets" class="level3">
+<h3 class="anchored" data-anchor-id="accuracy-and-calibration-are-genuinely-different-optimization-targets">2. Accuracy and Calibration Are Genuinely Different Optimization Targets</h3>
+<ul>
+<li>Glicko-2 Surface + NMF wins accuracy (81.2%) but ranks last on calibration</li>
+<li>GAT (Best Cal) wins Brier (0.1729) but ranks 5th on accuracy</li>
+<li>Elo Surface + NMF is potentially the best all-rounder (top calibration with decent accuracy)</li>
+</ul>
+<p>This does in a way explain why Elo is <em>still</em> the base model format for most top-of-the-line tennis prediction models!</p>
+</section>
+<section id="model-strengths-depend-on-context" class="level3">
+<h3 class="anchored" data-anchor-id="model-strengths-depend-on-context">3. Model Strengths Depend on Context</h3>
+<ul>
+<li><strong>Close matches / upsets</strong> → GAT (uses style features, doesn’t rely on rankings)</li>
+<li><strong>Lopsided matches / late rounds</strong> → Glicko-2 + NMF (confident when it should be)</li>
+<li><strong>Probability-sensitive applications (betting)</strong> → Elo + NMF (most honest probabilities)</li>
+</ul>
+</section>
+<section id="glicko-2-models-are-very-accurate-but-chronically-underconfident" class="level3">
+<h3 class="anchored" data-anchor-id="glicko-2-models-are-very-accurate-but-chronically-underconfident">4. Glicko-2 Models Are Very Accurate but Chronically Underconfident</h3>
+<p>They rarely predict above 60%, even for heavy favorites. This explains their “upset detection”: conservative base predictions are easily flipped by style adjustments. Recalibration (e.g., isotonic regression) could fix probabilities while keeping accuracy.</p>
+</section>
+<section id="the-interesting-meta-finding" class="level3">
+<h3 class="anchored" data-anchor-id="the-interesting-meta-finding">5. The Interesting Meta-Finding</h3>
+<p>Rankings-based models tend to be underconfident, while style-based additions push toward confidence. There’s something about incorporating playing patterns that makes models more willing to commit to predictions.</p>
+</section>
+</section>
+<section id="future-work" class="level2">
+<h2 class="anchored" data-anchor-id="future-work">Future Work</h2>
+<p>There is, of course, a <em>lot</em> of extension work I could do on this project, in many different directions. I could test other models, refine the ones I have, add new data, etc. But these are the four directions I think are most pressing/promising/interesting:</p>
+<section id="walk-forward-validation-for-gat" class="level3">
+<h3 class="anchored" data-anchor-id="walk-forward-validation-for-gat">1. Walk-Forward Validation for GAT</h3>
+<p>GAT degraded ~6% from 2019 to 2024, probably because weights are frozen at training time. The solution:</p>
+<ul>
+<li>Retrain annually (or per-tournament) to keep learned patterns fresh</li>
+<li>Would ideally make GAT competitive with continuously-updating rating models</li>
+<li>Requires ~6x the training runs but would significantly improve temporal robustness</li>
+</ul>
+</section>
+<section id="post-hoc-recalibration-for-glicko-2-based-models" class="level3">
+<h3 class="anchored" data-anchor-id="post-hoc-recalibration-for-glicko-2-based-models">2. Post-Hoc Recalibration for Glicko-2 Based Models</h3>
+<p>Glicko-2 Surface + NMF has great accuracy but bad probabilities (this is probably the future direction I would want to take first). My proposed fix:</p>
+<ul>
+<li>Apply isotonic regression or Platt scaling to fix probability estimates</li>
+<li>Ideally keep the 81% accuracy while getting trustworthy probabilities</li>
+<li>See if I can get best of both worlds: accuracy leader AND honest probabilities</li>
+</ul>
+</section>
+<section id="ensemble-models" class="level3">
+<h3 class="anchored" data-anchor-id="ensemble-models">3. Ensemble Models</h3>
+<p>Different models win in different contexts, so combining them intelligently could outperform any single model:</p>
+<ul>
+<li>GAT for close matches, Glicko-2 + NMF for mismatches</li>
+<li>Weight models by their historical performance in similar contexts</li>
+<li>Could also ensemble by surface or tournament type</li>
+</ul>
+<p>Ideally, we could even have the ensemble model learn hyperparameter weightings to determine contexts in which certain models tend to be more useful than others.</p>
+</section>
+<section id="point-by-point-pbp-strategy-vectors" class="level3">
+<h3 class="anchored" data-anchor-id="point-by-point-pbp-strategy-vectors">4. Point-by-Point (PBP) Strategy Vectors</h3>
+<p>This is probably the most ambitious extension, but the one I really wanted to get to from the start, which is using point-by-point data to construct learned strategy vectors.</p>
+<p><strong>The initial idea: RNN/Transformer on point sequences</strong></p>
+<p>Train a sequence model on point-by-point data to produce fixed-dimensional “strategy vectors” for each match: capturing shot selection, rally construction, and tactical patterns that aggregate stats miss. I would also use point-by-point aggregate stats that could demonstrate what types of serves/directions players like to use on break points, what types of play patterns they are most likely to win, etc.</p>
+<p>This would capture three distinct components:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 45%">
+<col style="width: 54%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Component</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Baseline style vector</strong></td>
+<td>How a player typically constructs points: slice frequency, net approach rate, serve patterns, patterns of play (e.g., crosscourt backhand exchanges) they usually win</td>
+</tr>
+<tr class="even">
+<td><strong>Style deviation vectors</strong></td>
+<td>How they adjust against specific opponent archetypes: more aggressive vs.&nbsp;pushers, etc.</td>
+</tr>
+<tr class="odd">
+<td><strong>Adaptability scoring</strong></td>
+<td>Variance in style across matchups; some players (Djokovic) adapt heavily; others are more fixed (e.g., if the serve isn’t working, their game isn’t working!)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The key insight:</strong> This would answer “How does Player A actually play against defensive baseliners vs.&nbsp;big servers?” rather than just “What’s their overall win rate?” It would also ideally help answer which players are tactically rigid (tend to play against all players the same) and which are more variable. This would all enable richer matchup modeling. It could also allow me to look at how the tactical footprint of a player <em>changes</em> over the course of their career, especially as they age and have to become less reliant on their movement; e.g.&nbsp;Djokovic has become a better server, employs more serve-and-volleying, and likes to end points quicker than he did when he was younger.</p>
+<p><strong>Data availability:</strong> The Match Charting Project has detailed point-by-point data for thousands of matches. Coverage isn’t complete, but it’s enough to train meaningful representations for top players. I already created import scripts for this and actually did have the data in the database before the crash. I was able to match ~95% of charted matches to ATP matches.</p>
+</section>
+</section>
+<section id="what-i-learned" class="level2">
+<h2 class="anchored" data-anchor-id="what-i-learned">What I Learned</h2>
+<section id="technicalengineering" class="level3">
+<h3 class="anchored" data-anchor-id="technicalengineering">Technical/Engineering</h3>
+<p><strong>Working with big data on limited hardware</strong>: I had a 16GB MacBook running Neo4j with 250K+ matches. Learned the hard way about batching strategies (100 players, 500 nodes per batch), garbage collection, and proper indexing. When the database crashed, I had to methodically debug import scripts, analyze failure patterns, and build cumulative fixes.</p>
+<p><strong>Temporal integrity is everything in sports prediction</strong>: I discovered that even a subtle bug (using <code>&lt;=</code> instead of <code>&lt;</code> in date queries) caused data leakage that falsely inflated accuracy from realistic 65-70% to 87%. Every query must use only data strictly before the prediction date.</p>
+<p><strong>The importance of saving intermediate state</strong>: Rating snapshots need to be saved after processing each day’s matches to prevent contamination across time periods.</p>
+</section>
+<section id="conceptualml" class="level3">
+<h3 class="anchored" data-anchor-id="conceptualml">Conceptual/ML</h3>
+<p><strong>Accuracy and calibration are genuinely different optimization targets</strong>: I understood this theoretically before, but seeing Glicko-2 + NMF win accuracy while ranking last on calibration made it very openly apparent!</p>
+<p><strong>Feature engineering still matters in deep learning</strong>: The GAT didn’t magically learn everything from raw data. Thoughtful feature design (270 features across 6 encoder groups) was critical.</p>
+<p><strong>Simple baselines are hard to beat</strong>: Elo is from the 1960s and still competitive. Sophistication doesn’t guarantee improvement.</p>
+</section>
+</section>
+<section id="what-i-liked-best" class="level2">
+<h2 class="anchored" data-anchor-id="what-i-liked-best">What I Liked Best</h2>
+<p><strong>The detective work</strong>: Debugging hundreds of failed match charting imports by analyzing patterns in Jupyter notebooks, querying the database to understand why, and building systematic fixes. It was a bit tedious but really satisfing once the fuzzy-matching worked!</p>
+<p><strong>Seeing NMF actually work</strong>: When style factors improved every single base model on both metrics, that was satisfying. It validated my core hypothesis that matchup-specific information matters. It also suggests to me that style really <em>does</em> matter and H2H’s can store important information on this. It makes me even more interested in exploring some of those questions around the point-by-point data.</p>
+<p><strong>The reliability diagram analysis</strong>: It was genuinely interesting to discover <em>why</em> models behaved differently. Glicko-2’s conservatism, Elo’s honesty, GAT’s confidence; each emerged from the data in ways that made intuitive sense once I looked into it a bit.</p>
+</section>
+<section id="next-up" class="level2">
+<h2 class="anchored" data-anchor-id="next-up">Next Up</h2>
+<p>Keep an eye out! With time, I would love to extend this project into a <strong>Part 2</strong> wherein I can try some of the post-hoc recalibration, ensemble modeling, and <em>especially</em> the point-by-point data work. If I do, I will link it here.</p>
+<hr>
+<p><em>Thank you for reading! If you have questions or want to discuss this work, feel free to reach out via my linkedin or my email at kmarr621@gmailcom.</em></p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

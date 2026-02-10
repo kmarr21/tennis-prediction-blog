@@ -1,0 +1,39 @@
+project:
+  type: website
+  output-dir: docs
+
+website:
+  title: "Beyond Tennis Elo"
+  navbar:
+    background: "#1a1a1a"
+    left:
+      - href: index.qmd
+        text: Home
+      - href: introduction.qmd
+        text: Introduction
+      - href: data.qmd
+        text: Data
+      - href: methods.qmd
+        text: Methods
+      - href: base-models.qmd
+        text: Base Models
+      - href: nmf-models.qmd
+        text: NMF Models
+      - href: gat-models.qmd
+        text: GAT Models
+      - href: results.qmd
+        text: Results
+      - href: conclusions.qmd
+        text: Conclusions & Future Work
+      - href: references.qmd
+        text: References
+    right:
+      - icon: github
+        href: https://github.com/kmarr21/ATPTennisPrediction
+
+format:
+  html:
+    theme: flatly
+    css: styles.css
+    toc: true
+    toc-depth: 3

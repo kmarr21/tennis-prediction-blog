@@ -1,0 +1,148 @@
+---
+title: "Conclusions & Future Work"
+---
+
+## Which Model is "Best"?
+
+Summarily: **it depends on what you're trying to do.**
+
+| Goal      | Recommended Model | Why         |
+|-----------|-------------------|-------------|
+| Just want to know who wins | Glicko-2 Surface + NMF | 81% accuracy: don't worry about the probabilities |
+| Betting or need trustworthy probabilities | Elo Surface + NMF | Its numbers actually mean what they say |
+| Overall prediction quality / academic benchmarking | GAT (Best Cal) | Best Brier, best balance across metrics |
+
+### The Accuracy-Calibration Tradeoff
+
+This project revealed a core tension that each model family handles differently:
+
+**Glicko-2 + NMF** wins accuracy by being conservative. When it says 75%, those matches are actually near-certain; it's accurate but its probabilities are compressed and unreliable.
+
+**Elo models** are the opposite — they use the full probability range and are well-calibrated, but that means they confidently back favorites who sometimes lose. They can't detect style-based upsets.
+
+**GAT** sits in the middle as the best generalist. It's the most confident, best Brier, and a decent accuracy, but it doesn't win either metric outright.
+
+**The takeaway:** there's no model that dominates everything. Each makes a different tradeoff, and understanding *why* helps you pick the right one for your use case.
+
+### My Overall Pick
+
+If I had to pick one model to use for everything, it's **GAT (h64) Best Cal**:
+
+- Best Brier score (the gold standard for probabilistic prediction)
+- Best AUC (it knows which matches are easy versus hard)
+- Reasonable calibration
+- Only 5-6% behind on accuracy
+
+But I want to give **Elo Surface + NMF** special recognition as the **most honest model**; its probabilities actually mean what they say. That's rare. Most models either hedge too much or commit too much. Elo Surface + NMF does neither, and that makes it the most useful for real-world applications like betting or risk assessment where you need to trust the numbers. This probably explains why most of the SOP models (esp. for market making) use Elo-based proprietary models.
+
+## Key Findings
+
+### 1. NMF Style Factors Universally Improve Base Models
+
+Every NMF variant beats its base model on both accuracy AND Brier. The improvement is statistically significant (p<0.001) across all comparisons. Style factors capture matchup-specific information that single-number ratings miss.
+
+### 2. Accuracy and Calibration Are Genuinely Different Optimization Targets
+
+- Glicko-2 Surface + NMF wins accuracy (81.2%) but ranks last on calibration
+- GAT (Best Cal) wins Brier (0.1729) but ranks 5th on accuracy
+- Elo Surface + NMF is potentially the best all-rounder (top calibration with decent accuracy)
+
+This does in a way explain why Elo is *still* the base model format for most top-of-the-line tennis prediction models!
+
+### 3. Model Strengths Depend on Context
+
+- **Close matches / upsets** → GAT (uses style features, doesn't rely on rankings)
+- **Lopsided matches / late rounds** → Glicko-2 + NMF (confident when it should be)
+- **Probability-sensitive applications (betting)** → Elo + NMF (most honest probabilities)
+
+### 4. Glicko-2 Models Are Very Accurate but Chronically Underconfident
+
+They rarely predict above 60%, even for heavy favorites. This explains their "upset detection": conservative base predictions are easily flipped by style adjustments. Recalibration (e.g., isotonic regression) could fix probabilities while keeping accuracy.
+
+### 5. The Interesting Meta-Finding
+
+Rankings-based models tend to be underconfident, while style-based additions push toward confidence. There's something about incorporating playing patterns that makes models more willing to commit to predictions.
+
+## Future Work
+
+There is, of course, a *lot* of extension work I could do on this project, in many different directions. I could test other models, refine the ones I have, add new data, etc. But these are the four directions I think are most pressing/promising/interesting:
+
+### 1. Walk-Forward Validation for GAT
+
+GAT degraded ~6% from 2019 to 2024, probably because weights are frozen at training time. The solution:
+
+- Retrain annually (or per-tournament) to keep learned patterns fresh
+- Would ideally make GAT competitive with continuously-updating rating models
+- Requires ~6x the training runs but would significantly improve temporal robustness
+
+### 2. Post-Hoc Recalibration for Glicko-2 Based Models
+
+Glicko-2 Surface + NMF has great accuracy but bad probabilities (this is probably the future direction I would want to take first). My proposed fix:
+
+- Apply isotonic regression or Platt scaling to fix probability estimates
+- Ideally keep the 81% accuracy while getting trustworthy probabilities
+- See if I can get best of both worlds: accuracy leader AND honest probabilities
+
+### 3. Ensemble Models
+
+Different models win in different contexts, so combining them intelligently could outperform any single model:
+
+- GAT for close matches, Glicko-2 + NMF for mismatches
+- Weight models by their historical performance in similar contexts
+- Could also ensemble by surface or tournament type
+
+Ideally, we could even have the ensemble model learn hyperparameter weightings to determine contexts in which certain models tend to be more useful than others.
+
+### 4. Point-by-Point (PBP) Strategy Vectors
+
+This is probably the most ambitious extension, but the one I really wanted to get to from the start, which is using point-by-point data to construct learned strategy vectors.
+
+**The initial idea: RNN/Transformer on point sequences**
+
+Train a sequence model on point-by-point data to produce fixed-dimensional "strategy vectors" for each match: capturing shot selection, rally construction, and tactical patterns that aggregate stats miss. I would also use point-by-point aggregate stats that could demonstrate what types of serves/directions players like to use on break points, what types of play patterns they are most likely to win, etc.
+
+This would capture three distinct components:
+
+| Component | Description |
+|-----------|-------------|
+| **Baseline style vector** | How a player typically constructs points: slice frequency, net approach rate, serve patterns, patterns of play (e.g., crosscourt backhand exchanges) they usually win |
+| **Style deviation vectors** | How they adjust against specific opponent archetypes: more aggressive vs. pushers, etc. |
+| **Adaptability scoring** | Variance in style across matchups; some players (Djokovic) adapt heavily; others are more fixed (e.g., if the serve isn't working, their game isn't working!) |
+
+**The key insight:** This would answer "How does Player A actually play against defensive baseliners vs. big servers?" rather than just "What's their overall win rate?" It would also ideally help answer which players are tactically rigid (tend to play against all players the same) and which are more variable. This would all enable richer matchup modeling. It could also allow me to look at how the tactical footprint of a player *changes* over the course of their career, especially as they age and have to become less reliant on their movement; e.g. Djokovic has become a better server, employs more serve-and-volleying, and likes to end points quicker than he did when he was younger.
+
+**Data availability:** The Match Charting Project has detailed point-by-point data for thousands of matches. Coverage isn't complete, but it's enough to train meaningful representations for top players. I already created import scripts for this and actually did have the data in the database before the crash. I was able to match ~95% of charted matches to ATP matches.
+
+## What I Learned
+
+### Technical/Engineering
+
+**Working with big data on limited hardware**: I had a 16GB MacBook running Neo4j with 250K+ matches. Learned the hard way about batching strategies (100 players, 500 nodes per batch), garbage collection, and proper indexing. When the database crashed, I had to methodically debug import scripts, analyze failure patterns, and build cumulative fixes.
+
+**Temporal integrity is everything in sports prediction**: I discovered that even a subtle bug (using `<=` instead of `<` in date queries) caused data leakage that falsely inflated accuracy from realistic 65-70% to 87%. Every query must use only data strictly before the prediction date.
+
+**The importance of saving intermediate state**: Rating snapshots need to be saved after processing each day's matches to prevent contamination across time periods.
+
+### Conceptual/ML
+
+**Accuracy and calibration are genuinely different optimization targets**: I understood this theoretically before, but seeing Glicko-2 + NMF win accuracy while ranking last on calibration made it very openly apparent!
+
+**Feature engineering still matters in deep learning**: The GAT didn't magically learn everything from raw data. Thoughtful feature design (270 features across 6 encoder groups) was critical.
+
+**Simple baselines are hard to beat**: Elo is from the 1960s and still competitive. Sophistication doesn't guarantee improvement.
+
+## What I Liked Best
+
+**The detective work**: Debugging hundreds of failed match charting imports by analyzing patterns in Jupyter notebooks, querying the database to understand why, and building systematic fixes. It was a bit tedious but really satisfing once the fuzzy-matching worked!
+
+**Seeing NMF actually work**: When style factors improved every single base model on both metrics, that was satisfying. It validated my core hypothesis that matchup-specific information matters. It also suggests to me that style really *does* matter and H2H's can store important information on this. It makes me even more interested in exploring some of those questions around the point-by-point data.
+
+**The reliability diagram analysis**: It was genuinely interesting to discover *why* models behaved differently. Glicko-2's conservatism, Elo's honesty, GAT's confidence; each emerged from the data in ways that made intuitive sense once I looked into it a bit.
+
+## Next Up
+
+Keep an eye out! With time, I would love to extend this project into a **Part 2** wherein I can try some of the post-hoc recalibration, ensemble modeling, and *especially* the point-by-point data work. If I do, I will link it here.
+
+---
+
+*Thank you for reading! If you have questions or want to discuss this work, feel free to reach out via my linkedin or my email at kmarr621@gmailcom.*

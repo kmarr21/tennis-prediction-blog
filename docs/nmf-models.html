@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.8.27">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>NMF Models – Beyond Tennis Elo</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/axe/axe-check.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-ed96de9b727972fe78a7b5d16c58bf87.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-5ad531ca4068153a7cacce5702c7a0b2.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+<link rel="stylesheet" href="styles.css">
+</head>
+
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="./index.html">
+    <span class="navbar-title">Beyond Tennis Elo</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="./index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./introduction.html"> 
+<span class="menu-text">Introduction</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./data.html"> 
+<span class="menu-text">Data</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./methods.html"> 
+<span class="menu-text">Methods</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./base-models.html"> 
+<span class="menu-text">Base Models</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link active" href="./nmf-models.html" aria-current="page"> 
+<span class="menu-text">NMF Models</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./gat-models.html"> 
+<span class="menu-text">GAT Models</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./results.html"> 
+<span class="menu-text">Results</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./conclusions.html"> 
+<span class="menu-text">Conclusions &amp; Future Work</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./references.html"> 
+<span class="menu-text">References</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/kmarr21/ATPTennisPrediction"> <i class="bi bi-github" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#which-players-are-most-unique" id="toc-which-players-are-most-unique" class="nav-link active" data-scroll-target="#which-players-are-most-unique">Which Players Are Most “Unique”?</a>
+  <ul class="collapse">
+  <li><a href="#elo-style-factors" id="toc-elo-style-factors" class="nav-link" data-scroll-target="#elo-style-factors">Elo Style Factors</a></li>
+  <li><a href="#glicko-2-style-factors" id="toc-glicko-2-style-factors" class="nav-link" data-scroll-target="#glicko-2-style-factors">Glicko-2 Style Factors</a></li>
+  </ul></li>
+  <li><a href="#overlap-between-elo-and-glicko-uniqueness" id="toc-overlap-between-elo-and-glicko-uniqueness" class="nav-link" data-scroll-target="#overlap-between-elo-and-glicko-uniqueness">Overlap Between Elo and Glicko Uniqueness</a></li>
+  <li><a href="#player-groups-by-factor" id="toc-player-groups-by-factor" class="nav-link" data-scroll-target="#player-groups-by-factor">Player Groups by Factor</a>
+  <ul class="collapse">
+  <li><a href="#for-elo" id="toc-for-elo" class="nav-link" data-scroll-target="#for-elo">For Elo:</a></li>
+  <li><a href="#for-glicko" id="toc-for-glicko" class="nav-link" data-scroll-target="#for-glicko">For Glicko:</a></li>
+  </ul></li>
+  <li><a href="#nmf-impact-on-model-performance" id="toc-nmf-impact-on-model-performance" class="nav-link" data-scroll-target="#nmf-impact-on-model-performance">NMF Impact on Model Performance</a>
+  <ul class="collapse">
+  <li><a href="#elo-nmf" id="toc-elo-nmf" class="nav-link" data-scroll-target="#elo-nmf">Elo + NMF</a></li>
+  <li><a href="#glicko-2-nmf" id="toc-glicko-2-nmf" class="nav-link" data-scroll-target="#glicko-2-nmf">Glicko-2 + NMF</a></li>
+  <li><a href="#full-leaderboard" id="toc-full-leaderboard" class="nav-link" data-scroll-target="#full-leaderboard">Full Leaderboard</a></li>
+  <li><a href="#looking-at-the-deltas" id="toc-looking-at-the-deltas" class="nav-link" data-scroll-target="#looking-at-the-deltas">Looking at the Deltas</a></li>
+  <li><a href="#combined-comparison" id="toc-combined-comparison" class="nav-link" data-scroll-target="#combined-comparison">Combined Comparison</a></li>
+  </ul></li>
+  <li><a href="#nmf-model-conclusions" id="toc-nmf-model-conclusions" class="nav-link" data-scroll-target="#nmf-model-conclusions">NMF Model Conclusions</a></li>
+  <li><a href="#style-factor-space-plots" id="toc-style-factor-space-plots" class="nav-link" data-scroll-target="#style-factor-space-plots">Style Factor Space Plots</a>
+  <ul class="collapse">
+  <li><a href="#elo-style-factor-space" id="toc-elo-style-factor-space" class="nav-link" data-scroll-target="#elo-style-factor-space">Elo Style Factor Space</a></li>
+  <li><a href="#glicko-2-style-factor-space" id="toc-glicko-2-style-factor-space" class="nav-link" data-scroll-target="#glicko-2-style-factor-space">Glicko-2 Style Factor Space</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">NMF Models</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>The initial lofty goal was to try to incorporate “style” into this somehow. Tennis tends to result in a lot of strange H2Hs; upsets that, rankings-wise and to a new viewer, might not seem to make sense. But if you’ve been watching the sport for a long time (which I have), many of these are actually not that shocking. Of course, there’s also the upsets that accompany injury speculation, but that’s not easy to input into a model.</p>
+<p>If you remember from Methods, I attempted to solve this by using <strong>non-negative matrix factorization</strong>, a system from recommendation systems, in an attempt to reverse engineer playing style. In other words: <em>can we infer style from results?</em> Are there latent patterns in H2H idiosyncrasies that may reveal something about stylistic mismatches?</p>
+<p>So first, in the style of TennisAbstract, I decided to look at the most unique players by style factor and then group them by style factor to see if anything emerged.</p>
+<section id="which-players-are-most-unique" class="level2">
+<h2 class="anchored" data-anchor-id="which-players-are-most-unique">Which Players Are Most “Unique”?</h2>
+<p>Uniqueness is calculated with Euclidean distance in the 5-dimensional style factor space:</p>
+<pre><code># For each player i:
+uniqueness[i] = mean(distance(player_i, player_j) for all j ≠ i)</code></pre>
+<p>I’m working in 5-dimensional space (for 5 style factors). The maximum distance would be if one player was [0,0,0,0,0] and another was [1,1,1,1,1], making the max distance ~2.236.</p>
+<section id="elo-style-factors" class="level3">
+<h3 class="anchored" data-anchor-id="elo-style-factors">Elo Style Factors</h3>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/elo_unique_web.png" class="img-fluid figure-img"></p>
+<figcaption>20 most unique players by Elo style factors</figcaption>
+</figure>
+</div>
+<pre><code>Top 20 Most Unique Players (ELO factors):
+    1. Nicolas Jarry         uniqueness: 1.0126
+    2. Andrey Rublev         uniqueness: 0.9964
+    3. Yannick Hanfmann      uniqueness: 0.9293
+    4. Taylor Fritz          uniqueness: 0.9220
+    5. Ugo Humbert           uniqueness: 0.8930
+    6. Botic Van De Zandschulp uniqueness: 0.8821
+    7. Alexander Zverev      uniqueness: 0.8712
+    8. Jordan Thompson       uniqueness: 0.8395
+    9. Roman Safiullin       uniqueness: 0.8225
+   10. Karen Khachanov       uniqueness: 0.8089
+   11. Mackenzie Mcdonald    uniqueness: 0.7845
+   12. Ben Shelton           uniqueness: 0.7836
+   13. Tallon Griekspoor     uniqueness: 0.7769
+   14. Gael Monfils          uniqueness: 0.7719
+   15. Rinky Hijikata        uniqueness: 0.7713
+   16. Jannik Sinner         uniqueness: 0.7500
+   17. Daniil Medvedev       uniqueness: 0.7331
+   18. Marcos Giron          uniqueness: 0.7305
+   19. Stefanos Tsitsipas    uniqueness: 0.7266
+   20. Zhizhen Zhang         uniqueness: 0.7161</code></pre>
+<p>These players are… interesting. Nicolas Jarry tops the list — his style factor profile is furthest from everyone else. Rublev, Hanfmann, Fritz round out the top. These definitely necessarily the best players, but they’re the ones whose styles <em>seem</em> to create unusual matchup dynamics.</p>
+<p>A lot of these players are prone to either making big upsets (Van De Zandschulp, Jarry, Humbert) or to being upset by random specific types of players (Rublev, Fritz, Zverev). But other than that? I have no idea what pattern I’m seeing here. This is what TennisAbstract found as well for the WTA: that the uniqueness rankings are strange.</p>
+</section>
+<section id="glicko-2-style-factors" class="level3">
+<h3 class="anchored" data-anchor-id="glicko-2-style-factors">Glicko-2 Style Factors</h3>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/glicko_unique_web.png" class="img-fluid figure-img"></p>
+<figcaption>20 most unique players by Glicko-2 style factors</figcaption>
+</figure>
+</div>
+<pre><code>Top 20 Most Unique Players (Glicko factors):
+    1. Taylor Fritz          uniqueness: 1.0033
+    2. Ugo Humbert           uniqueness: 0.9637
+    3. Daniil Medvedev       uniqueness: 0.9121
+    4. Alexander Zverev      uniqueness: 0.8580
+    5. Hubert Hurkacz        uniqueness: 0.8454
+    6. Jannik Sinner         uniqueness: 0.8412
+    7. Botic Van De Zandschulp uniqueness: 0.8225
+    8. Nicolas Jarry         uniqueness: 0.8205
+    9. Tallon Griekspoor     uniqueness: 0.8032
+   10. Andrey Rublev         uniqueness: 0.7967
+   11. Novak Djokovic        uniqueness: 0.7780
+   12. Ben Shelton           uniqueness: 0.7402
+   13. Zhizhen Zhang         uniqueness: 0.7369
+   14. Karen Khachanov       uniqueness: 0.7278
+   15. Alex Michelsen        uniqueness: 0.7266
+   16. Rinky Hijikata        uniqueness: 0.7237
+   17. Alexander Bublik      uniqueness: 0.7186
+   18. Roman Safiullin       uniqueness: 0.7164
+   19. Tomas Machac          uniqueness: 0.7156
+   20. Yannick Hanfmann      uniqueness: 0.6930</code></pre>
+<p>Here we see many of the same names appear (Humbert, Medvedev, Zverev, Sinner), but rankings shuffle. Taylor Fritz jumps to #1 (was #4 in Elo). Sinner moves up to #6 versus #16 in Elo. Djokovic appears at #11 — interesting that he shows up as stylistically unique despite being the most successful player. Hmm.</p>
+</section>
+</section>
+<section id="overlap-between-elo-and-glicko-uniqueness" class="level2">
+<h2 class="anchored" data-anchor-id="overlap-between-elo-and-glicko-uniqueness">Overlap Between Elo and Glicko Uniqueness</h2>
+<p>This overlap is interesting and does make some sense, since they’re both ranking systems, but capture slightly different things:</p>
+<ul>
+<li><p><strong>Elo style factors</strong> capture deviations from expected results based on <strong>skill rating</strong>. If Player A (ELO 1800) beats Player B (ELO 1600) as expected, no signal. But if Player A consistently loses to certain types of players despite being higher-rated, that shows up as a style pattern.</p></li>
+<li><p><strong>Glicko style factors</strong> capture deviations from expected results accounting for <strong>skill rating + uncertainty</strong>. Because Glicko-2 incorporates Rating Deviation (how confident I am in each player’s rating), it’s more forgiving of unexpected results when players have limited match history. Style factors emerge only when results deviate from what Glicko-2 expected <em>after</em> accounting for uncertainty.</p></li>
+</ul>
+<p>So Elo asks “given how good this players are, who underperforms/overperforms against who?” and Glicko asks “given how good these players are and <em>how sure we are about that</em>, who underperforms/overperforms against who?”</p>
+<p>Which sort of says to me, unique Glicko players have somewhat <em>surprising</em> H2Hs. Whereas some players with unique Elo may just be more likely to be beat by players on hot-streaks or due to uncertainty in a sense. A hypothesis, but it is interesting!</p>
+<pre><code>Correlation between ELO and Glicko uniqueness: r = 0.8193
+
+Players in top 20 unique for BOTH:
+  Daniil Medvedev       ELO rank: 17, Glicko rank:  3
+  Andrey Rublev         ELO rank:  2, Glicko rank: 10
+  Alexander Zverev      ELO rank:  7, Glicko rank:  4
+  Ugo Humbert           ELO rank:  5, Glicko rank:  2
+  Jannik Sinner         ELO rank: 16, Glicko rank:  6
+  Taylor Fritz          ELO rank:  4, Glicko rank:  1
+  Zhizhen Zhang         ELO rank: 20, Glicko rank: 13
+  Yannick Hanfmann      ELO rank:  3, Glicko rank: 20
+  Nicolas Jarry         ELO rank:  1, Glicko rank:  8
+  Karen Khachanov       ELO rank: 10, Glicko rank: 14
+  Ben Shelton           ELO rank: 12, Glicko rank: 12
+  Botic Van De Zandschulp  ELO rank:  6, Glicko rank:  7
+  Tallon Griekspoor     ELO rank: 13, Glicko rank:  9
+  Rinky Hijikata        ELO rank: 15, Glicko rank: 16
+  Roman Safiullin       ELO rank:  9, Glicko rank: 18
+
+Total overlap: 15 / 20 players
+
+Only in ELO top 20: {'Stefanos Tsitsipas', 'Gael Monfils', 
+                     'Marcos Giron', 'Jordan Thompson', 'Mackenzie Mcdonald'}
+Only in Glicko top 20: {'Tomas Machac', 'Novak Djokovic', 
+                        'Alex Michelsen', 'Hubert Hurkacz', 'Alexander Bublik'}</code></pre>
+<p>The 0.82 correlation is good though: it means both systems are capturing similar underlying patterns, validating that the style factors are real. The differences are in how they weight uncertainty, not fundamentally different signals.</p>
+</section>
+<section id="player-groups-by-factor" class="level2">
+<h2 class="anchored" data-anchor-id="player-groups-by-factor">Player Groups by Factor</h2>
+<p>I grouped players by which factor they score highest on to see if interpretable patterns emerge. And honestly? Mostly they don’t. These are latent factors, not labeled playing styles.</p>
+<section id="for-elo" class="level3">
+<h3 class="anchored" data-anchor-id="for-elo">For Elo:</h3>
+<pre><code>Highest elo_factor_1 (Top 10):        Highest elo_factor_2 (Top 10):
+    1. Karen Khachanov    1.0000          1. Mackenzie Mcdonald  1.0000
+    2. Jaume Munar        0.9715          2. Alexander Zverev    0.9135
+    3. Hubert Hurkacz     0.8441          3. Jannik Sinner       0.8850
+    4. Ben Shelton        0.8439          4. Novak Djokovic      0.8800
+    5. Adrian Mannarino   0.8124          5. Ugo Humbert         0.8797
+    6. Maximilian Marterer 0.8109         6. Tallon Griekspoor   0.8794
+    7. Sebastian Baez     0.7549          7. Alexander Bublik    0.8418
+    8. Roberto Bautista Agut 0.7498       8. Matteo Arnaldi      0.8335
+    9. Alexander Bublik   0.7473          9. Alex Michelsen      0.8167
+   10. Dominik Koepfer    0.7464         10. Jan Lennard Struff  0.7731
+
+Highest elo_factor_3 (Top 10):        Highest elo_factor_4 (Top 10):
+    1. Roman Safiullin    1.0000          1. Andrey Rublev       1.0000
+    2. Jordan Thompson    0.8462          2. Rinky Hijikata      0.8777
+    3. Nicolas Jarry      0.8058          3. Nicolas Jarry       0.8620
+    4. Zhizhen Zhang      0.7537          4. Arthur Fils         0.8327
+    5. Miomir Kecmanovic  0.7524          5. Ugo Humbert         0.8206
+    6. Tomas Machac       0.7345          6. Stefanos Tsitsipas  0.8192
+    7. Roberto Carballes Baena 0.7271     7. Botic Van De Zandschulp 0.8129
+    8. Casper Ruud        0.7215          8. Max Purcell         0.7778
+    9. Botic Van De Zandschulp 0.7158     9. Francisco Cerundolo 0.7526
+   10. Laslo Djere        0.6835         10. Emil Ruusuvuori     0.7462
+
+Highest elo_factor_5 (Top 10):
+    1. Yannick Hanfmann   1.0000
+    2. Taylor Fritz       0.9850
+    3. Marcos Giron       0.8094
+    4. Jiri Lehecka       0.7830
+    5. Thiago Monteiro    0.7205
+    6. Frances Tiafoe     0.6912
+    7. Gregoire Barrere   0.6842
+    8. Alex De Minaur     0.6830
+    9. Gael Monfils       0.6633
+   10. Daniil Medvedev    0.6086</code></pre>
+<p><strong>Factor 1:</strong> No idea. Players who tend to notch upsets sometimes I guess? Sort of adaptable players I guess.</p>
+<p><strong>Factor 2:</strong> Solid baseliners, lot of solid backhand players in here… lot of good servers as well, many who rely on that aspect of their game to get the rest going.</p>
+<p><strong>Factor 4:</strong> Um, good forehands maybe? Forehand-reliant games for sure…</p>
+<p><strong>Factor 5:</strong> Lot of baseliners here, consistent gameplay sort of players (you mostly know what you’re going to get stylistically at least).</p>
+</section>
+<section id="for-glicko" class="level3">
+<h3 class="anchored" data-anchor-id="for-glicko">For Glicko:</h3>
+<pre><code>Highest glicko_factor_1 (Top 10):     Highest glicko_factor_2 (Top 10):
+    1. Botic Van De Zandschulp 1.0000     1. Daniil Medvedev     1.0000
+    2. Nicolas Jarry      0.9644          2. Alexander Zverev    0.8561
+    3. Ben Shelton        0.8694          3. Andrey Rublev       0.6931
+    4. Roman Safiullin    0.8045          4. Casper Ruud         0.6561
+    5. Roberto Carballes Baena 0.7586     5. Matteo Arnaldi      0.6542
+    6. Tomas Machac       0.7265          6. Alex De Minaur      0.6359
+    7. Stefanos Tsitsipas 0.7079          7. Jannik Sinner       0.6093
+    8. Sebastian Ofner    0.6990          8. Taylor Fritz        0.5654
+    9. Rinky Hijikata     0.6906          9. Gael Monfils        0.5468
+   10. Tommy Paul         0.6721         10. Grigor Dimitrov     0.5143
+
+Highest glicko_factor_3 (Top 10):     Highest glicko_factor_4 (Top 10):
+    1. Ugo Humbert        1.0000          1. Taylor Fritz        1.0000
+    2. Jannik Sinner      0.8332          2. Hubert Hurkacz      0.8966
+    3. Arthur Fils        0.8074          3. Yannick Hanfmann    0.7842
+    4. Alejandro Tabilo   0.6982          4. Jiri Lehecka        0.6978
+    5. Andrey Rublev      0.6579          5. Karen Khachanov     0.6946
+    6. Hamad Medjedovic   0.6489          6. Sebastian Baez      0.6781
+    7. Sebastian Korda    0.6176          7. Jaume Munar         0.6234
+    8. Marton Fucsovics   0.5918          8. Dominik Koepfer     0.6212
+    9. Alexander Shevchenko 0.5748        9. Lorenzo Sonego      0.6047
+   10. Alexander Zverev   0.5719         10. Adrian Mannarino    0.6004
+
+Highest glicko_factor_5 (Top 10):
+    1. Tallon Griekspoor  1.0000
+    2. Zhizhen Zhang      0.9081
+    3. Novak Djokovic     0.8571
+    4. Jordan Thompson    0.8190
+    5. Carlos Alcaraz     0.7812
+    6. Alex Michelsen     0.7693
+    7. Tomas Machac       0.7107
+    8. Lorenzo Musetti    0.7104
+    9. Alexander Bublik   0.7023
+   10. Thiago Seyboth Wild 0.6998</code></pre>
+<p><strong>Factor 1:</strong> Sort of similar to elo factor 4, but I really cannot figure out what they have in common…</p>
+<p><strong>Factor 2:</strong> This is just a lot of higher ranked players, which is interesting. Lot of good hardcourt players though, many very good servers perhaps?</p>
+<p><strong>Factor 3:</strong> Would guess forehand-centric maybe, but there is a few strange ones in here… players who performed well on indoor hardcourt in the past few years.</p>
+<p><strong>Factor 4:</strong> Ok lot of good servers in here, but then we have Baez, Sonego, Mannarino… Hm. Lot of players who hit the ball very <em>flat</em> though.</p>
+<p><strong>Factor 5:</strong> Good grass players?</p>
+<p>I also looked at plots of different style factors vs.&nbsp;each other (with players colored by their most prominent style factor) to see if anything jumped out at me. It’s mostly nonsense, but you can explore them in the <a href="#style-factor-space-plots">Style Factor Space Appendix</a> below.</p>
+<p><strong>The honest conclusion:</strong> These are latent factors, not human-labeled styles. They capture something predictive, but we can’t always name it. The value is in using them for prediction, not necessarily understanding them. But just because I can’t discern anything visually from them doesn’t mean they aren’t telling us something that will be valuable to input to our models.</p>
+</section>
+</section>
+<section id="nmf-impact-on-model-performance" class="level2">
+<h2 class="anchored" data-anchor-id="nmf-impact-on-model-performance">NMF Impact on Model Performance</h2>
+<p>Despite the uninterpretability, the style factors actually help prediction <em>dramatically</em>.</p>
+<section id="elo-nmf" class="level3">
+<h3 class="anchored" data-anchor-id="elo-nmf">Elo + NMF</h3>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/elo_sf_influence.png" class="img-fluid figure-img"></p>
+<figcaption>Elo models: accuracy and Brier vs NMF influence</figcaption>
+</figure>
+</div>
+<p>NMF style factors improve Elo models almost <strong>linearly</strong>. So the more you let style have an influence, the better the model performs. Accuracy climbs from ~67% baseline to ~72% at 100% NMF influence — a 5 percentage point gain. Brier drops from ~0.205 to ~0.178 — substantial calibration improvement as well. And there seemed to be no diminishing returns or overfitting. The curves are remarkably linear all the way to 100%.</p>
+</section>
+<section id="glicko-2-nmf" class="level3">
+<h3 class="anchored" data-anchor-id="glicko-2-nmf">Glicko-2 + NMF</h3>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/glicko_sf_influence.png" class="img-fluid figure-img"></p>
+<figcaption>Glicko-2 models: accuracy and Brier vs NMF influence</figcaption>
+</figure>
+</div>
+<p>I found the same pattern with Glicko-2: NMF improves both accuracy and Brier across the board. But notice the accuracy curve is flattening: Glicko-2 Surface approaches 83% but the gains slow down after 75% influence. This suggests we may be hitting an accuracy ceiling and that there’s only so much signal to extract from H2H patterns. Brier keeps improving linearly though.</p>
+</section>
+<section id="full-leaderboard" class="level3">
+<h3 class="anchored" data-anchor-id="full-leaderboard">Full Leaderboard</h3>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/acc_brier_nmf_table.png" class="img-fluid figure-img"></p>
+<figcaption>Full NMF model leaderboard</figcaption>
+</figure>
+</div>
+<p>Being Glicko-based, surface-specific, and maximum NMF are most important to best accuracy. But <strong>NMF improves Brier too, and Elo still wins best Brier.</strong> Glicko-2 Surface at 100% NMF tops accuracy at 83.08%. But Elo Surface + NMF at 100% gets 0.1777 Brier which is better than any Glicko-2 variant.</p>
+<p>The accuracy-calibration tradeoff persists even with NMF: Glicko-2 wins accuracy, Elo wins Brier. But every NMF-augmented model beats its baseline. The style factors add real predictive value across the board.</p>
+</section>
+<section id="looking-at-the-deltas" class="level3">
+<h3 class="anchored" data-anchor-id="looking-at-the-deltas">Looking at the Deltas</h3>
+<pre><code>================================================================
+ELO MODELS: IMPACT OF NMF STYLE FACTORS
+================================================================
+ELO Overall:
+  Baseline: 67.17% accuracy, 0.2046 Brier
+
+  NMF %     Accuracy      Δ Acc     Brier       Δ Brier
+  --------------------------------------------------------
+  Baseline  67.17%        0.00%     0.2046      0.0000
+  5%        67.55% ↑      0.38%     0.2031 ↓    0.0015
+  10%       67.80% ↑      0.63%     0.2017 ↓    0.0029
+  25%       68.53% ↑      1.37%     0.1975 ↓    0.0071
+  50%       69.55% ↑      2.38%     0.1909 ↓    0.0137
+  75%       70.56% ↑      3.40%     0.1849 ↓    0.0197
+  100%      71.62% ↑      4.45%     0.1793 ↓    0.0252
+
+ELO Surface:
+  Baseline: 68.71% accuracy, 0.2023 Brier
+
+  NMF %     Accuracy      Δ Acc     Brier       Δ Brier
+  --------------------------------------------------------
+  Baseline  68.71%        0.00%     0.2023      0.0000
+  5%        68.93% ↑      0.22%     0.2008 ↓    0.0014
+  10%       69.11% ↑      0.40%     0.1994 ↓    0.0028
+  25%       69.62% ↑      0.91%     0.1953 ↓    0.0069
+  50%       70.77% ↑      2.06%     0.1890 ↓    0.0133
+  75%       71.80% ↑      3.09%     0.1831 ↓    0.0192
+  100%      72.77% ↑      4.06%     0.1777 ↓    0.0245
+
+================================================================
+GLICKO-2 MODELS: IMPACT OF NMF STYLE FACTORS
+================================================================
+Glicko-2 Overall:
+  Baseline: 72.24% accuracy, 0.2128 Brier
+
+  NMF %     Accuracy      Δ Acc     Brier       Δ Brier
+  --------------------------------------------------------
+  Baseline  72.24%        0.00%     0.2128      0.0000
+  5%        72.82% ↑      0.57%     0.2111 ↓    0.0017
+  10%       73.55% ↑      1.30%     0.2093 ↓    0.0034
+  25%       75.53% ↑      3.28%     0.2043 ↓    0.0084
+  50%       78.01% ↑      5.76%     0.1965 ↓    0.0163
+  75%       79.81% ↑      7.57%     0.1893 ↓    0.0235
+  100%      81.04% ↑      8.80%     0.1826 ↓    0.0302
+
+Glicko-2 Surface:
+  Baseline: 74.75% accuracy, 0.2138 Brier
+
+  NMF %     Accuracy      Δ Acc     Brier       Δ Brier
+  --------------------------------------------------------
+  Baseline  74.75%        0.00%     0.2138      0.0000
+  5%        75.34% ↑      0.59%     0.2121 ↓    0.0018
+  10%       75.89% ↑      1.14%     0.2103 ↓    0.0035
+  25%       77.93% ↑      3.18%     0.2053 ↓    0.0085
+  50%       80.47% ↑      5.72%     0.1974 ↓    0.0165
+  75%       82.10% ↑      7.35%     0.1900 ↓    0.0238
+  100%      83.08% ↑      8.33%     0.1833 ↓    0.0305
+
+Differences are all significant for accuracy and Brier (CI of ~0.004 for Brier)</code></pre>
+<p>Glicko-2 Surface gains the most: <strong>+8.33% accuracy</strong> and <strong>-0.0305 Brier</strong> at 100% NMF influence. Even 5% NMF influence helps, providing small but measurable gains across all four model variants.</p>
+</section>
+<section id="combined-comparison" class="level3">
+<h3 class="anchored" data-anchor-id="combined-comparison">Combined Comparison</h3>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/nmf_total_influence_plot.png" class="img-fluid figure-img"></p>
+<figcaption>All NMF models comparison</figcaption>
+</figure>
+</div>
+<p>Here we can see all four model families on one chart. NMF helps everyone, but the gaps between families persist. Glicko-2 variants stay above Elo variants throughout; surface-specific stays above overall throughout. The lines never cross in problematic ways, which is good, and tells us that model hierarchy is stable regardless of NMF influence level.</p>
+<p>At 100% NMF style influence:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Model Family</th>
+<th>Accuracy</th>
+<th>Brier</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>ELO Overall</td>
+<td>71.62%</td>
+<td>0.1793</td>
+</tr>
+<tr class="even">
+<td>ELO Surface</td>
+<td>72.77%</td>
+<td>0.1777</td>
+</tr>
+<tr class="odd">
+<td>Glicko-2 Overall</td>
+<td>81.04%</td>
+<td>0.1826</td>
+</tr>
+<tr class="even">
+<td>Glicko-2 Surface</td>
+<td>83.08%</td>
+<td>0.1833</td>
+</tr>
+</tbody>
+</table>
+</section>
+</section>
+<section id="nmf-model-conclusions" class="level2">
+<h2 class="anchored" data-anchor-id="nmf-model-conclusions">NMF Model Conclusions</h2>
+<ol type="1">
+<li><p><strong>NMF style factors provide significant, consistent improvement:</strong> 4-8% accuracy gains and 0.02-0.03 Brier improvement across all model families.</p></li>
+<li><p><strong>100% NMF influence is optimal:</strong> No evidence of overfitting; linear improvement continues to maximum influence.</p></li>
+<li><p><strong>The accuracy-calibration tradeoff persists:</strong> Glicko-2 + NMF wins accuracy (83.08%), Elo + NMF wins Brier (0.1777).</p></li>
+<li><p><strong>Style factors capture real signal despite being uninterpretable:</strong> Player clusters don’t map cleanly to human-labeled styles, but the predictive value is clear.</p></li>
+<li><p><strong>High overlap between Elo and Glicko-2 style factors (r=0.82):</strong> Validates that NMF is extracting genuine patterns instead of artifacts of the rating system.</p></li>
+</ol>
+<hr>
+</section>
+<section id="style-factor-space-plots" class="level2">
+<h2 class="anchored" data-anchor-id="style-factor-space-plots">Style Factor Space Plots</h2>
+<p>These scatter plots show players positioned in style factor space, colored by their dominant factor. I include them for completeness, but as noted above, no clear interpretable patterns emerge.</p>
+<section id="elo-style-factor-space" class="level3">
+<h3 class="anchored" data-anchor-id="elo-style-factor-space">Elo Style Factor Space</h3>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/elo_sf_1v2.png" class="img-fluid figure-img"></p>
+<figcaption>Elo style factor space: factor 1 vs 2, factor 1 vs 3</figcaption>
+</figure>
+</div>
+<p>Factor 2 players mostly only distinct in factor 2, standard everywhere else… lot of very good servers there.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/elo_sf_2v3.png" class="img-fluid figure-img"></p>
+<figcaption>Elo style factor space: factor 2 vs 3, factor 3 vs 4</figcaption>
+</figure>
+</div>
+<p>Factor 1 players tend to be close to the mean in all style factors. So maybe good generalists? Don’t rely too heavily on any one aspect of their game?</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/elo_sf_4v5.png" class="img-fluid figure-img"></p>
+<figcaption>Elo style factor space: factor 4 vs 5, factor 1 vs 5</figcaption>
+</figure>
+</div>
+</section>
+<section id="glicko-2-style-factor-space" class="level3">
+<h3 class="anchored" data-anchor-id="glicko-2-style-factor-space">Glicko-2 Style Factor Space</h3>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/glicko_sf_1v2.png" class="img-fluid figure-img"></p>
+<figcaption>Glicko style factor space: factor 1 vs 2, factor 1 vs 3</figcaption>
+</figure>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/glicko_sf_2v3.png" class="img-fluid figure-img"></p>
+<figcaption>Glicko style factor space: factor 2 vs 3, factor 3 vs 4</figcaption>
+</figure>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/glicko_sf_4v5.png" class="img-fluid figure-img"></p>
+<figcaption>Glicko style factor space: factor 4 vs 5, factor 1 vs 5</figcaption>
+</figure>
+</div>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

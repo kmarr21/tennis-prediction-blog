@@ -1,0 +1,91 @@
+---
+title: "References"
+---
+
+## General
+
+[1]. Barnett, T., & Clarke, S. R. (2005). Combining player statistics to predict outcomes of tennis matches. *IMA Journal of Management Mathematics*, 16(2), 113–120.
+
+[2]. Barnett, T., Brown, A., & Clarke, S. (2006). Developing a model that reflects outcomes of tennis matches. *Strategic Games*. <https://strategicgames.tripod.com>
+
+[3]. Bradley, R. A., & Terry, M. E. (1952). Rank analysis of incomplete block designs: I. The method of paired comparisons. *Biometrika*, 39(3/4), 324–345.
+
+[4]. Buhamra, N., & Groll, A. (2025). Statistical enhanced learning for modeling and prediction of tennis matches. *arXiv*. <https://arxiv.org>
+
+[5]. Clegg, L. W., & Cartlidge, J. P. (2025). Tennis match outcome prediction using temporal directed graph neural networks. *Research Information, University of Bristol*. <https://research-information.bris.ac.uk>
+
+[6]. Glickman, M. E. (1999). Parameter estimation in large dynamic paired comparison experiments. *Applied Statistics*, 48, 377–394.
+
+[7]. Glickman, M. E. (2001). Dynamic paired comparison models with stochastic variances. *Journal of Applied Statistics*, 28(6), 673–689.
+
+[8]. Glickman, M. E. (2012). Example of the Glicko-2 system. *Boston University*. <http://www.glicko.net/glicko/glicko2.pdf>
+
+[9]. Huang, Y., Chen, J., & Li, X. (2023). A generalizable ML approach for match outcome prediction (FIFA World Cup). *arXiv*. <https://arxiv.org>
+
+[10]. Ingram, M. (2019). A point-based Bayesian hierarchical model to predict the outcome of tennis matches. *Martin Ingram GitHub*. <https://martiningram.github.io>
+
+[11]. Kovalchik, S. (2016). Searching for the GOAT of tennis win prediction. *Journal of Quantitative Analysis in Sports*, 12(3), 127–138.
+
+[12]. Lee, D. D., & Seung, H. S. (1999). Learning the parts of objects by non-negative matrix factorization. *Nature*, 401(6755), 788–791.
+
+[13]. McHale, I., & Morton, A. (2011). A Bradley-Terry type model for forecasting tennis match results. *ResearchGate*. <https://researchgate.net>
+
+[14]. Sackmann, J. (2018). Handling injuries and absences with Tennis Elo. *Tennis Abstract*. <https://www.tennisabstract.com/blog/2018/05/15/handling-injuries-and-absences-with-tennis-elo/>
+
+[15]. Sackmann, J. (2019). An introduction to Tennis Elo. *Tennis Abstract*. <https://www.tennisabstract.com/blog/2019/12/03/an-introduction-to-tennis-elo/>
+
+[16]. Sackmann, J. (2025). An inside-out attempt to classify playing styles. *Tennis Abstract*. <https://www.tennisabstract.com/blog/2025/04/29/an-inside-out-attempt-to-classify-playing-styles/>
+
+[17]. Singleton, J. (2023). Bayesian Bradley-Terry models infer tennis player skills and predict match results [Master's thesis]. *CloudFront*. <https://d3qi0qp55mx5f5.cloudfront.net>
+
+[18]. Vaswani, A., et al. (2017). Attention is all you need. *Advances in Neural Information Processing Systems (NeurIPS 2017)*.
+
+[19]. Veličković, P., et al. (2018). Graph attention networks. *International Conference on Learning Representations (ICLR 2018)*.
+
+[20]. Yue, J. C., Chou, E. P., Hsieh, M. H., & Hsiao, L. C. (2022). A study of forecasting tennis matches via the Glicko model. *PubMed*. <https://pubmed.ncbi.nlm.nih.gov>
+
+[21]. Zhao, Z., Zhang, S., & Wang, L. (2024). Predicting the outcome of games based on Graph Neural Networks. *TAAI*. <https://taai.org.tw>
+
+[22]. Zhu, X., Zhang, Y., & Liu, W. (2025). Momentum prediction models of tennis matches based on CatBoost and Random Forest. *Scientific Reports*. <https://nature.com>
+
+## Primary Data Sources
+
+[1]. Tennis Abstract. (n.d.). Retrieved from <https://www.tennisabstract.com/>
+
+[2]. Match Charting Project (Jeff Sackmann). (n.d.). Retrieved from <https://github.com/JeffSackmann/tennis_MatchChartingProject>
+
+[3]. ATP Tour. (n.d.). Retrieved from <https://www.atptour.com/en>
+
+[4]. WTA Tour. (n.d.). Retrieved from <https://www.wtatennis.com/>
+
+## Model Evaluation
+
+[1]. Gongting, P. (n.d.). Understanding ROC AUC pros and cons: Why is Brier score a great supplement? *Medium*. <https://medium.com/@penggongting/understanding-roc-auc-pros-and-cons-why-is-bier-score-a-great-supplement-c7a0c976b679>
+
+[2]. van Gelder, T. (2015). Brier score composition: A mini-tutorial. <https://timvangelder.com/2015/05/18/brier-score-composition-a-mini-tutorial/>
+
+[3]. Sackmann, J. (2017). Measuring the performance of tennis prediction models. *Tennis Abstract*. <https://www.tennisabstract.com/blog/2017/01/15/measuring-the-performance-of-tennis-prediction-models/>
+
+## Technologies
+
+[1]. CatBoost Developers. (n.d.). CatBoost: Gradient boosting with categorical features support. Retrieved from <https://catboost.ai/>
+
+[2]. Google Cloud. (n.d.). Google Cloud Platform. Retrieved from <https://cloud.google.com/>
+
+[3]. Hugging Face. (n.d.). Transformers: State-of-the-art natural language processing for TensorFlow 2.0 and PyTorch. Retrieved from <https://huggingface.co/transformers/>
+
+[4]. McKinney, W. (2010). Data structures for statistical computing in Python. In van der Walt, S., & Millman, J. (Eds.), *Proceedings of the 9th Python in Science Conference* (pp. 51–56). <https://doi.org/10.25080/Majora-92bf1922-00a>
+
+[5]. Neo4j. (n.d.). The world's leading graph database. Retrieved from <https://neo4j.com/>
+
+[6]. Neo4j. (n.d.). Getting started: Importing data. <https://neo4j.com/docs/getting-started/data-import/>
+
+[7]. Neo4j. (n.d.). Memory configuration. <https://neo4j.com/docs/operations-manual/current/performance/memory-configuration/>
+
+[8]. Paszke, A., Gross, S., Massa, F., Lerer, A., Bradbury, J., Chanan, G., ... Chintala, S. (2019). PyTorch: An imperative style, high-performance deep learning library. In *Advances in Neural Information Processing Systems*, 32, 8026–8037.
+
+[9]. Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel, O., ... Duchesnay, É. (2011). Scikit-learn: Machine learning in Python. *Journal of Machine Learning Research*, 12, 2825–2830.
+
+[10]. PyTorch Geometric Team. (n.d.). PyTorch Geometric. Retrieved from <https://pytorch-geometric.readthedocs.io/>
+
+[11]. Seaborn Developers. (n.d.). Seaborn: Statistical data visualization. Retrieved from <https://seaborn.pydata.org/>

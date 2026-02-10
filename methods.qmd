@@ -1,0 +1,426 @@
+---
+title: "Methods"
+---
+
+## Overview
+
+This section walks through how each model works to make predictions, starting from simple baselines and building up to the full attention-based architecture. The diagram below shows the overall data flow: data sources feed into the Neo4j database, which supports feature engineering and model training across all model families.
+
+![Model architecture and data flow](images/data_flow.png)
+
+I implemented four families of models: head-to-head (H2H), rankings-based, Elo, and Glicko-2. I then augmented the Elo and Glicko-2 models with NMF-derived style factors, and finally built a GAT-inspired attention network that consumes features from all of the above. I was planning on implementing a Bradley-Terry base model family as well but cut this due to limited time.
+
+Each tournament is evaluated independently. Models use only data available before the tournament start date, and predictions are made match-by-match through the draw. This ensures strict temporal integrity — no future information leaks into any prediction.
+
+## Head-to-Head Model
+
+The H2H model is the simplest baseline. It predicts match outcomes purely from historical head-to-head records between two specific players, using Bayesian inference to estimate win probabilities with uncertainty quantification.
+
+**Input:** All prior H2H matches between Player A and Player B before the prediction date.
+
+**Core assumption:** Past H2H record is predictive of future outcomes between the same two players.
+
+**Coverage limitation:** Can only predict when H2H history exists i.e. no fallback for first-time matchups. In practice, coverage ranges from about 20–40% depending on the tournament.
+
+### The Math
+
+I use the Beta-Binomial framework. Before seeing any data, I assume all win probabilities are equally likely:
+
+$$\theta \sim \text{Beta}(1, 1)$$
+
+This is called a "uniform prior." The Beta(1,1) distribution is flat from 0 to 1: I have no prior reason to favor either player.
+
+After observing $w$ wins and $l$ losses for Player A against Player B in $n = w + l$ total matches, the posterior distribution is:
+
+$$\theta \mid \text{data} \sim \text{Beta}(w + 1, \; l + 1)$$
+
+The posterior represents our updated belief about Player A's true win probability, combining prior uncertainty with observed evidence. The "+1" terms come from the prior; it's like adding one phantom win and one phantom loss.
+
+The point estimate (predicted win probability) is the posterior mean:
+
+$$\hat{P}(A \text{ wins}) = \frac{\alpha}{\alpha + \beta} = \frac{w + 1}{n + 2}$$
+
+This is similar to the raw win percentage ($w/n$), but "smoothed" toward 50%. If Player A is 3-0, raw percentage = 100%, but this gives $4/5 = 80%$, which is more honest about our uncertainty with limited data.
+
+And the 95% credible interval uses the inverse CDF (quantile function) of the Beta distribution:
+
+$$CI_{95\%} = \left[ \; F^{-1}_{\text{Beta}}(0.025; \; \alpha, \beta), \quad F^{-1}_{\text{Beta}}(0.975; \; \alpha, \beta) \; \right]$$
+
+More H2H matches → narrower interval → more confidence. With just 2–3 meetings the interval is wide; with 10+ it narrows considerably.
+
+
+## Rankings Models
+
+A family of logistic regression models that predict match outcomes using ATP ranking data — either rank positions, ranking points, or both — following the framework of McHale & Morton (2011). I implemented four variants of increasing complexity.
+
+**Core idea:** ATP rankings encode player strength; I fit logistic regression to learn how ranking differences translate to win probabilities. This matters as a baseline since rankings have near-universal coverage (unlike H2H) and represent what a "naïve but informed" prediction would look like. A lot of predictions are just done based off of ATP rankings.
+
+**Training:** Coefficients fitted via maximum likelihood on historical matches (5 years of data before the prediction date).
+
+### The Logistic Regression Framework
+
+I wanted to model the probability that Player $i$ beats Player $j$. Logistic regression gives us:
+
+$$P(i \text{ wins}) = \sigma(\eta) = \frac{1}{1 + e^{-\eta}}$$
+
+where $\eta$ is a linear combination of features — the logit. But what should these features be?
+
+### Option 1: Position Model
+
+The simplest feature is the difference in ranking positions:
+
+$$\eta = \beta \cdot (r_j - r_i)$$
+
+If Player $i$ is ranked #10 and Player $j$ is ranked #50, then $(r_j - r_i) = 40$. A positive $\beta$ means this positive difference increases $i$'s win probability. I fit $\beta$ from historical data.
+
+### Option 2: Points Model
+
+Ranking points provide more granular information than position (e.g., #1 with 11,000 pts vs. #2 with 7,000 pts are closer than their positions suggest). So I used:
+
+$$\eta = \beta \cdot \log\left(\frac{p_i}{p_j}\right)$$
+
+The log transform handles the wide range of points (12,000 for world #1 down to ~1 for fringe players) and makes the ratio symmetric (positive version equal to negative).
+
+### Option 3: Joint Model
+
+Could we get more signal by using both?
+
+$$\eta = \beta_1 \cdot (r_j - r_i) + \beta_2 \cdot \log\left(\frac{p_i}{p_j}\right) + \beta_0$$
+
+**Problem found:** Position and points are highly correlated ($\rho \approx 0.95$) since points directly determine position. This multicollinearity makes coefficient estimates unstable: in practice, $\beta_1 \approx 0$ and points dominates.
+
+### Option 4: Enhanced Model
+
+I extended McHale & Morton with two new features capturing recent form:
+
+$$x_1 = \log(p_i / p_j), \quad x_2 = m_i - m_j, \quad x_3 = c_i - c_j$$
+
+**Momentum** (% change in points over 3 months):
+
+$$m = \frac{p_{\text{current}} - p_{\text{3mo ago}}}{p_{\text{3mo ago}}}$$
+
+**Consistency** (inverse of coefficient of variation over recent rankings):
+
+$$c = \frac{1}{1 + CV}, \quad \text{where } CV = \frac{\sigma(p_{\text{recent}})}{\mu(p_{\text{recent}})}$$
+
+For all models, I fit coefficients by maximizing the log-likelihood over historical matches.
+
+::: {.callout-note}
+## Rankings as "ground truth" for upsets
+As the most stable of the rankings models, I used the Joint model as a "basis of truth" for determining "upsets" in later model analysis. If the official ATP points — directly correlated with position but more granular — would consider something an upset, I wanted to be true to this and its relative scaling.
+:::
+
+
+## The Elo Model
+
+The Elo rating system, originally developed for chess, maintains a dynamic skill rating for each player that updates after every match, sort of like an alternate ranking system. My implementation follows Tennis Abstract's methodology (as close as I could based on what they publicized), with separate ratings for overall performance and each surface.
+
+### Core Mechanics
+
+Each player starts at a rating of 1500. After each match, the winner gains points and the loser loses points based on how surprising the result was.
+
+**Expected score** (predicted win probability for Player A against Player B):
+
+$$E_A = \frac{1}{1 + 10^{(R_B - R_A) / 400}}$$
+
+The "400" is a scaling constant. A 400-point rating gap means the higher-rated player has ~91% win probability. A 200-point gap gives ~76%. Equal ratings give 50%.
+
+**Rating update** after a match:
+
+$$R_A' = R_A + K \cdot (S_A - E_A)$$
+
+where $S_A$ is the actual result (1 for win, 0 for loss) and $K$ is the K-factor.
+
+### Dynamic K-Factor
+
+The K-factor is essentially the learning rate of the Elo system: it controls how much a single match can change a player's rating. Following Tennis Abstract, I use a match-count-dependent K-factor where $m$ is total career matches played:
+
+$$K = \frac{250}{(m + 5)^{0.4}}$$
+
+New players' ratings change faster; veterans' ratings are more stable.
+
+**Grand Slam bonus:** Matches at Grand Slams receive $K_{GS} = 1.1 \times K_{base}$ to reflect their importance.
+
+### Surface-Specific Ratings with Blending
+
+Players maintain four separate ratings: overall, hard, clay, and grass. For surface-specific predictions, I use a 50/50 blend:
+
+$$R_{\text{blend}} = 0.5 \cdot R_{\text{overall}} + 0.5 \cdot R_{\text{surface}}$$
+
+### Absence and Injury Handling
+
+Players returning from extended absences (8+ weeks without play, excluding off-season) receive rating penalties and temporary K-factor boosts. The return K-factor multiplier decays linearly over 20 matches:
+
+$$K_{\text{multiplier}} = 1.5 - \frac{0.5 \cdot m_{\text{return}}}{20}$$
+
+where $m_{\text{return}}$ is matches played since returning. This allows the system to quickly re-estimate a returning player's true level.
+
+### Temporal Integrity
+
+Weekly rating snapshots are stored in the database. Predictions always use the most recent snapshot before the match date.
+
+
+## The Glicko-2 Model
+
+Glicko-2 extends Elo by adding two additional parameters: Rating Deviation (RD) representing uncertainty about a player's true skill, and Volatility representing how consistently a player performs. This allows the model to express confidence intervals and give less extreme predictions when uncertainty is high.
+
+To my knowledge, this is the first application of Glicko-2 to tennis prediction, despite Elo being standard in the field.
+
+### Three Parameters Per Player
+
+- **Rating** (skill estimate): starts at 1500, same as Elo
+- **RD** (uncertainty): starts at 350 for new players
+- **Volatility** (consistency): starts at ~0.06
+
+To understand the value: a player rated 1800 ± 50 (low RD) is reliably around 1800. A player rated 1800 ± 150 (high RD) could plausibly be anywhere from 1500–2100. This distinction is something Elo simply cannot express.
+
+### The g-Function
+
+The key innovation of Glicko is the g-function, which dampens the rating difference based on uncertainty:
+
+$$g(\phi) = \frac{1}{\sqrt{1 + 3\phi^2 / \pi^2}}$$
+
+where $\phi$ combines both players' uncertainty: $\phi = \sqrt{RD_A^2 + RD_B^2}$.
+
+When uncertainty is low, $g \approx 1$ and predictions behave like Elo. When uncertainty is high, $g < 1$ and predictions compress toward 50%. This prevents overconfident predictions for players we don't know well.
+
+### Win Probability
+
+$$P(A \text{ beats } B) = \frac{1}{1 + 10^{-g(\phi) \cdot (R_A - R_B)/400}}$$
+
+Consider two players both rated 1700, but Player A has RD=50 (well-known) and Player B has RD=200 (uncertain). Even with equal ratings, the high combined uncertainty makes the prediction closer to 50% than pure Elo would give.
+
+### Rating Updates
+
+After a match, ratings update based on surprise and uncertainty:
+
+$$R_{\text{new}} = R_{\text{old}} + RD^2 \cdot g(\phi_{\text{opponent}}) \cdot (S - E)$$
+
+where $S$ is the actual outcome and $E$ is the expected score. Higher RD means bigger updates: uncertain players' ratings move faster as we learn their true skill.
+
+### RD Updates
+
+RD decreases after playing (we become more certain), where $v$ is the match variance:
+
+$$RD_{\text{new}} = \frac{1}{\sqrt{1/RD_{\text{old}}^2 + 1/v}}$$
+
+RD increases during inactivity (we become less certain):
+
+$$RD_{\text{new}} = \sqrt{RD_{\text{old}}^2 + \sigma^2}$$
+
+where $\sigma$ is the player's volatility.
+
+### Uncertainty-Weighted Surface Blending
+
+Unlike Elo's fixed 50/50 blend, Glicko-2 weights by inverse RD — more certain ratings get more weight:
+
+$$w_{\text{overall}} = \frac{1}{RD_{\text{overall}}}, \quad w_{\text{surface}} = \frac{1}{RD_{\text{surface}}}$$
+
+$$R_{\text{blend}} = \frac{R_{\text{overall}} \cdot w_{\text{overall}} + R_{\text{surface}} \cdot w_{\text{surface}}}{w_{\text{overall}} + w_{\text{surface}}}$$
+
+This is a key advantage: if a player has 200 matches on hard court (low RD) but only 10 on grass (high RD), the blended grass prediction leans more on the reliable overall rating rather than the uncertain grass-specific one.
+
+### Surface-Specific Rating Triplets
+
+Each player maintains four full rating triplets (rating + RD + volatility): one overall and one for each surface. Rating periods are 14 days.
+
+
+## NMF-Derived Style Factors
+
+Ratings produce one number per player, but tennis is a game of matchups. Consider that Ostapenko consistently beats Swiatek despite roughly 20% Elo probability. Something beyond raw skill level is at play.
+
+The insight, adapted from Sackmann (2025) — "An Inside-Out Attempt to Classify Playing Styles" — is this: if players have similar unexpected results against the same opponents, they may share style attributes. We can extract latent factors from H2H deviations using Non-negative Matrix Factorization (NMF).
+
+**My extension:** Sackmann did WTA + Elo. I implemented ATP + Elo and ATP + Glicko-2, then integrated the factors back into match predictions, which is also something Sackmann's original analysis did not do. His analysis stopped at identifying player clusters and visualizing style similarities. I took it a step further: using the extracted style factors to adjust the base rating probability, and testing whether matchup-aware predictions outperform pure rating models.
+
+### Building the Deviation Matrix
+
+For the top 100 players at each tournament, I build a 100×100 deviation matrix. For each pair of players $(i, j)$:
+
+$$\text{deviation}[i,j] = \text{actual\_win\_rate}[i \text{ vs } j] - \text{expected\_win\_rate}[i \text{ vs } j]$$
+
+Example: Djokovic played Alcaraz 3 times, won 2. Actual win rate = 0.67. Elo predicted 0.55. Deviation = +0.12.
+
+The matrix is antisymmetric: $\text{dev}[i,j] = -\text{dev}[j,i]$.
+
+![Deviation matrix construction. Numbers are fake and illustrative here.](images/dev_matrix.png)
+
+H2H matches are drawn from the prior 52 weeks only. This is less data, but players change a lot over time. Older H2Hs may not reflect current playstyles.
+
+### Factorization
+
+NMF is a dimensionality reduction technique most commonly used in recommendation systems: Netflix uses it to find that if you and I rate the same movies similarly, we probably share latent taste preferences. Sackmann adapted this to tennis: if two players have similar unexpected results against the same opponents, they might share latent style attributes that affect matchups in similar ways.
+
+NMF decomposes the deviation matrix $V$ into two smaller matrices:
+
+$$V_{100 \times 100} \approx W_{100 \times 5} \times H_{5 \times 100}$$
+
+- **W matrix** (player × factor): each row is a player, each column is a latent factor. These become the style factors.
+- **H matrix** (factor × opponent): how each factor affects matchups against each opponent. Discarded.
+
+![W matrix decomposition](images/W_matrix.png)
+
+We keep the W matrix (100 players × 5 factors, normalized to [0, 1]) as the output. The H matrix is discarded because it isn't portable — it's tied to the specific 100 players in the matrix, and I have a lot more players than that I want to predict on.
+
+![Style factor output](images/SF_matrix.png)
+
+### What Do the Factors Mean?
+
+They're latent; which means they're not labeled "aggression" or "serve power." NMF discovers patterns in matchup deviations, but I honestly don't know what real-world attributes they correspond to. That's okay, since I use them mathematically, not interpretively. (More on my attempts to interpret them in the NMF Results section.)
+
+### Integrating Style Factors into Predictions
+
+Style factors are recomputed per tournament to avoid data leakage. The adjustment formula:
+
+$$\text{avg\_diff} = \text{mean}(|P1\_\text{factors} - P2\_\text{factors}|)$$
+
+$$\text{adjustment} = \text{avg\_diff} \times \frac{\text{max\_adj}}{2.5}$$
+
+$$\text{final\_prob} = \text{clip}(\text{base\_prob} + \text{adjustment}, \; 0.01, \; 0.99)$$
+
+The base probability is just the win probability from the base Elo or Glicko-2 model before adjustment. Style factors nudge the probability up or down based on players' style profile differences.
+
+**Why divide by 2.5?** Empirical scaling. Factors are [0,1], so avg_diff typically ranges 0–0.5. Division by 2.5 maps this to a sensible adjustment range. In future versions I would probably try different values here.
+
+### Configurations Tested
+
+I tested 14 configurations per model (Elo and Glicko-2):
+
+- **Baselines:** Overall only, Surface only (0% adjustment)
+- **NMF variants:** 5%, 10%, 25%, 50%, 75%, 100% max adjustment
+- **Surface + NMF combinations**
+
+What max_adjustment means: 5% = max ±0.05 shift (conservative); 25% = max ±0.25 shift (moderate); 100% = style can override rating (aggressive).
+
+
+## GAT-Inspired Attention Network
+
+The most complex model in the pipeline. Each match is represented by 270 features pulled from the Neo4j database, and the architecture uses cross-attention mechanisms to model serve-versus-return matchups explicitly.
+
+I call it "GAT-inspired" because it uses the multi-head attention mechanisms from Graph Attention Networks but applied to tennis matchups rather than traditional node-to-node graph problems. Instead of "node attends to neighbor nodes," I have "P1's serve attends to P2's return." It's basically the same math but a different application.
+
+### Input Features (270 total)
+
+Each player gets 116 features:
+
+- **Basic (3):** age, height, handedness
+- **52-week stats (31):** serve, return, break points, overall performance
+- **4-week form (27):** recent performance
+- **8-week form (27):** medium-term form
+- **Surface stats (3):** win%, serve%, return%
+- **Form deltas (2):** 4w−52w, 8w−52w (detecting improvement or decline)
+- **Rankings (2):** rank + points
+- **Relative stats (5):** performance versus peer group (top 10, top 20, top 50, top 100, top 200)
+- **Elo (2):** overall + surface
+- **Glicko-2 (4):** rating + RD (overall + surface)
+- **Style Factors (10):** 5 Elo-NMF + 5 Glicko-NMF
+
+Plus 38 differential features (P1 minus P2 for key stats), giving the model an explicit comparison signal.
+
+**Total:** P1 (116) + P2 (116) + Differentials (38) = 270 features.
+
+### Architecture
+
+![GAT architecture flow](images/GAT_flow.png)
+
+The architecture flows through six stages:
+
+**1. Input:** 270 raw features.
+
+**2. Encode:** Six encoder modules run in parallel, each transforming raw stats into a hidden_dim-dimensional representation (64, 96, or 128). Four use Siamese architecture (same weights for P1 and P2, ensuring symmetry — P1's 70% serve rate and P2's 70% serve rate get identical encodings).
+
+**3. Cross-Attention:** Four cross-attention operations model matchups. Query comes from the attacker's encoding, Key and Value from the defender's encoding. This lets the model learn: "Given P1's serve encoding, which parts of P2's return encoding are most relevant?"
+
+Three matchup types:
+
+- **1st Serve:** ace%, 1st serve%, 1st won% vs 1st return%
+- **2nd Serve:** 2nd serve won%, DF% vs 2nd return%
+- **Break Points:** BP saved%, hold% vs BP converted%, break%
+
+Plus a **Style Attention** module with both cross-attention and bilinear interaction, directly multiplying P1's style factors with P2's style factors.
+
+Rating and Form modules skip attention — they already contain both players' information and have no serve-versus-return asymmetry to model.
+
+**4. Concatenate:** Stack all 6 outputs (6 × hidden_dim).
+
+**5. Fusion MLP:** A 2-layer neural network with residual connections, LayerNorm, and dropout. This is where the model learns cross-module interactions: "A dominant first serve matters more when combined with weak break-point defense."
+
+**6. Output:** Sigmoid to produce P(Player 1 wins).
+
+### Cross-Attention Mechanism
+
+The attention mechanism inside each module:
+
+$$\text{Attention}(Q, K, V) = \text{softmax}\left(\frac{QK^T}{\sqrt{d}}\right) V$$
+
+With multi-head attention (2–4 heads), each head independently learns what to focus on. One head might learn to focus on ace rate; another on second serves return percents. You don't specify these: backpropagation figures it out.
+
+### Training Configuration
+
+- **Loss:** Binary Cross-Entropy (BCE)
+- **Optimizer:** AdamW (decoupled weight decay)
+- **Scheduler:** ReduceLROnPlateau (0.5× after 5 epochs without improvement)
+- **Early stopping:** Monitor validation AUC with patience of 15 epochs; best model checkpoint saved when val AUC improves
+
+### Data Splits
+
+- **Train:** 2008–2015 (learn patterns)
+- **Validation:** 2016–2018 (tune + early stop)
+- **Test:** 2019–2024 (final evaluation)
+
+I looked a Masters and Grand Slams only to (1) save time, (2) keep the highest data quality, and have (3) the most matches per tournament processed.
+
+### Hyperparameter Sweep
+
+| Parameter | Values Tested |
+|-----------|--------------|
+| hidden_dim | 64, 96, 128 |
+| num_heads | 2, 4 |
+| dropout | 0.15, 0.2, 0.3 |
+| learning_rate | 0.0005, 0.001 |
+
+Fixed: batch_size=64, weight_decay=1e-4, max_epochs=100, gradient_clip=1.0.
+
+Model sizes range from 100K–400K parameters. 10 configurations tested; best selected by validation AUC. Training took 10–20 minutes per configuration on CPU.
+
+### Key Design Decisions
+
+- **Position randomization:** 50/50 P1/P2 assignment prevents the model from learning "P1 usually wins" bias.
+- **Temporal integrity:** All feature queries use the date before the match date.
+- **Peer comparison:** Stats computed relative to ranking tier (top 10, top 20, top 50, etc.) rather than absolute values.
+
+
+## Evaluating Models
+
+I use a few different metrics to evaluate and compare models, primarily Accuracy and Brier score.
+
+### Accuracy
+
+$$\text{Accuracy} = \frac{\text{Correct Predictions}}{\text{Total Predictions}}$$
+
+Simple but ignores confidence. A 51% prediction and a 99% prediction are treated the same if both correct.
+
+### Brier Score (Primary Calibration Metric)
+
+$$\text{Brier} = \frac{1}{N} \sum_{i=1}^{N} (\hat{p}_i - y_i)^2$$
+
+where $y_i$ is the actual outcome (1 if win, 0 if loss). This measures the average squared distance between prediction and reality. Lower is better.
+
+Predict 80% and they win: $(0.8 - 1)^2 = 0.04$ ✓. Predict 80% and they lose: $(0.8 - 0)^2 = 0.64$ ✗.
+
+**Interpreting Brier scores:** 0.25 is random (predicting 50/50 every match). Typical baseline models land around 0.20–0.22. Good models get below 0.20. Sophisticated betting markets achieve around 0.18–0.19. A difference of 0.005–0.01 is generally meaningful in sports prediction.
+
+### Why Brier Over Accuracy?
+
+Two models, identical accuracy, different usefulness:
+
+- **Model A:** Always predicts 51% → 65% accuracy, Brier ≈ 0.23
+- **Model B:** Confident when sure → 65% accuracy, Brier ≈ 0.19
+
+Model B is probably better since its confidence actually means something. There's a fundamental tradeoff here: conservative models (predictions near 50%) have better Brier but lower accuracy; aggressive models (extreme probabilities) have higher accuracy when right but worse Brier when wrong. I report both.
+
+### Additional Metrics (GAT Models)
+
+**AUC:** How well does the model separate winners from losers by predicted probability? If you compare a match P1 won versus one P1 lost, how often did the model give higher probability to the win? 0.5 = random, 1.0 = perfect. I use AUC for early stopping because it's more stable during training than Brier.
+
+**Log Loss (= BCE Loss):** Like Brier but uses logarithms, so confident wrong predictions are punished catastrophically. If you predict 99% and they lose, Brier gives you 0.98, but log loss gives you $-\log(0.01) \approx 4.6$.

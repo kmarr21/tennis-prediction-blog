@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.8.27">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Methods – Beyond Tennis Elo</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/axe/axe-check.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-ed96de9b727972fe78a7b5d16c58bf87.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-5ad531ca4068153a7cacce5702c7a0b2.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="styles.css">
+</head>
+
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="./index.html">
+    <span class="navbar-title">Beyond Tennis Elo</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="./index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./introduction.html"> 
+<span class="menu-text">Introduction</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./data.html"> 
+<span class="menu-text">Data</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link active" href="./methods.html" aria-current="page"> 
+<span class="menu-text">Methods</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./base-models.html"> 
+<span class="menu-text">Base Models</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./nmf-models.html"> 
+<span class="menu-text">NMF Models</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./gat-models.html"> 
+<span class="menu-text">GAT Models</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./results.html"> 
+<span class="menu-text">Results</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./conclusions.html"> 
+<span class="menu-text">Conclusions &amp; Future Work</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./references.html"> 
+<span class="menu-text">References</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/kmarr21/ATPTennisPrediction"> <i class="bi bi-github" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#overview" id="toc-overview" class="nav-link active" data-scroll-target="#overview">Overview</a></li>
+  <li><a href="#head-to-head-model" id="toc-head-to-head-model" class="nav-link" data-scroll-target="#head-to-head-model">Head-to-Head Model</a>
+  <ul class="collapse">
+  <li><a href="#the-math" id="toc-the-math" class="nav-link" data-scroll-target="#the-math">The Math</a></li>
+  </ul></li>
+  <li><a href="#rankings-models" id="toc-rankings-models" class="nav-link" data-scroll-target="#rankings-models">Rankings Models</a>
+  <ul class="collapse">
+  <li><a href="#the-logistic-regression-framework" id="toc-the-logistic-regression-framework" class="nav-link" data-scroll-target="#the-logistic-regression-framework">The Logistic Regression Framework</a></li>
+  <li><a href="#option-1-position-model" id="toc-option-1-position-model" class="nav-link" data-scroll-target="#option-1-position-model">Option 1: Position Model</a></li>
+  <li><a href="#option-2-points-model" id="toc-option-2-points-model" class="nav-link" data-scroll-target="#option-2-points-model">Option 2: Points Model</a></li>
+  <li><a href="#option-3-joint-model" id="toc-option-3-joint-model" class="nav-link" data-scroll-target="#option-3-joint-model">Option 3: Joint Model</a></li>
+  <li><a href="#option-4-enhanced-model" id="toc-option-4-enhanced-model" class="nav-link" data-scroll-target="#option-4-enhanced-model">Option 4: Enhanced Model</a></li>
+  </ul></li>
+  <li><a href="#the-elo-model" id="toc-the-elo-model" class="nav-link" data-scroll-target="#the-elo-model">The Elo Model</a>
+  <ul class="collapse">
+  <li><a href="#core-mechanics" id="toc-core-mechanics" class="nav-link" data-scroll-target="#core-mechanics">Core Mechanics</a></li>
+  <li><a href="#dynamic-k-factor" id="toc-dynamic-k-factor" class="nav-link" data-scroll-target="#dynamic-k-factor">Dynamic K-Factor</a></li>
+  <li><a href="#surface-specific-ratings-with-blending" id="toc-surface-specific-ratings-with-blending" class="nav-link" data-scroll-target="#surface-specific-ratings-with-blending">Surface-Specific Ratings with Blending</a></li>
+  <li><a href="#absence-and-injury-handling" id="toc-absence-and-injury-handling" class="nav-link" data-scroll-target="#absence-and-injury-handling">Absence and Injury Handling</a></li>
+  <li><a href="#temporal-integrity" id="toc-temporal-integrity" class="nav-link" data-scroll-target="#temporal-integrity">Temporal Integrity</a></li>
+  </ul></li>
+  <li><a href="#the-glicko-2-model" id="toc-the-glicko-2-model" class="nav-link" data-scroll-target="#the-glicko-2-model">The Glicko-2 Model</a>
+  <ul class="collapse">
+  <li><a href="#three-parameters-per-player" id="toc-three-parameters-per-player" class="nav-link" data-scroll-target="#three-parameters-per-player">Three Parameters Per Player</a></li>
+  <li><a href="#the-g-function" id="toc-the-g-function" class="nav-link" data-scroll-target="#the-g-function">The g-Function</a></li>
+  <li><a href="#win-probability" id="toc-win-probability" class="nav-link" data-scroll-target="#win-probability">Win Probability</a></li>
+  <li><a href="#rating-updates" id="toc-rating-updates" class="nav-link" data-scroll-target="#rating-updates">Rating Updates</a></li>
+  <li><a href="#rd-updates" id="toc-rd-updates" class="nav-link" data-scroll-target="#rd-updates">RD Updates</a></li>
+  <li><a href="#uncertainty-weighted-surface-blending" id="toc-uncertainty-weighted-surface-blending" class="nav-link" data-scroll-target="#uncertainty-weighted-surface-blending">Uncertainty-Weighted Surface Blending</a></li>
+  <li><a href="#surface-specific-rating-triplets" id="toc-surface-specific-rating-triplets" class="nav-link" data-scroll-target="#surface-specific-rating-triplets">Surface-Specific Rating Triplets</a></li>
+  </ul></li>
+  <li><a href="#nmf-derived-style-factors" id="toc-nmf-derived-style-factors" class="nav-link" data-scroll-target="#nmf-derived-style-factors">NMF-Derived Style Factors</a>
+  <ul class="collapse">
+  <li><a href="#building-the-deviation-matrix" id="toc-building-the-deviation-matrix" class="nav-link" data-scroll-target="#building-the-deviation-matrix">Building the Deviation Matrix</a></li>
+  <li><a href="#factorization" id="toc-factorization" class="nav-link" data-scroll-target="#factorization">Factorization</a></li>
+  <li><a href="#what-do-the-factors-mean" id="toc-what-do-the-factors-mean" class="nav-link" data-scroll-target="#what-do-the-factors-mean">What Do the Factors Mean?</a></li>
+  <li><a href="#integrating-style-factors-into-predictions" id="toc-integrating-style-factors-into-predictions" class="nav-link" data-scroll-target="#integrating-style-factors-into-predictions">Integrating Style Factors into Predictions</a></li>
+  <li><a href="#configurations-tested" id="toc-configurations-tested" class="nav-link" data-scroll-target="#configurations-tested">Configurations Tested</a></li>
+  </ul></li>
+  <li><a href="#gat-inspired-attention-network" id="toc-gat-inspired-attention-network" class="nav-link" data-scroll-target="#gat-inspired-attention-network">GAT-Inspired Attention Network</a>
+  <ul class="collapse">
+  <li><a href="#input-features-270-total" id="toc-input-features-270-total" class="nav-link" data-scroll-target="#input-features-270-total">Input Features (270 total)</a></li>
+  <li><a href="#architecture" id="toc-architecture" class="nav-link" data-scroll-target="#architecture">Architecture</a></li>
+  <li><a href="#cross-attention-mechanism" id="toc-cross-attention-mechanism" class="nav-link" data-scroll-target="#cross-attention-mechanism">Cross-Attention Mechanism</a></li>
+  <li><a href="#training-configuration" id="toc-training-configuration" class="nav-link" data-scroll-target="#training-configuration">Training Configuration</a></li>
+  <li><a href="#data-splits" id="toc-data-splits" class="nav-link" data-scroll-target="#data-splits">Data Splits</a></li>
+  <li><a href="#hyperparameter-sweep" id="toc-hyperparameter-sweep" class="nav-link" data-scroll-target="#hyperparameter-sweep">Hyperparameter Sweep</a></li>
+  <li><a href="#key-design-decisions" id="toc-key-design-decisions" class="nav-link" data-scroll-target="#key-design-decisions">Key Design Decisions</a></li>
+  </ul></li>
+  <li><a href="#evaluating-models" id="toc-evaluating-models" class="nav-link" data-scroll-target="#evaluating-models">Evaluating Models</a>
+  <ul class="collapse">
+  <li><a href="#accuracy" id="toc-accuracy" class="nav-link" data-scroll-target="#accuracy">Accuracy</a></li>
+  <li><a href="#brier-score-primary-calibration-metric" id="toc-brier-score-primary-calibration-metric" class="nav-link" data-scroll-target="#brier-score-primary-calibration-metric">Brier Score (Primary Calibration Metric)</a></li>
+  <li><a href="#why-brier-over-accuracy" id="toc-why-brier-over-accuracy" class="nav-link" data-scroll-target="#why-brier-over-accuracy">Why Brier Over Accuracy?</a></li>
+  <li><a href="#additional-metrics-gat-models" id="toc-additional-metrics-gat-models" class="nav-link" data-scroll-target="#additional-metrics-gat-models">Additional Metrics (GAT Models)</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Methods</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="overview" class="level2">
+<h2 class="anchored" data-anchor-id="overview">Overview</h2>
+<p>This section walks through how each model works to make predictions, starting from simple baselines and building up to the full attention-based architecture. The diagram below shows the overall data flow: data sources feed into the Neo4j database, which supports feature engineering and model training across all model families.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/data_flow.png" class="img-fluid figure-img"></p>
+<figcaption>Model architecture and data flow</figcaption>
+</figure>
+</div>
+<p>I implemented four families of models: head-to-head (H2H), rankings-based, Elo, and Glicko-2. I then augmented the Elo and Glicko-2 models with NMF-derived style factors, and finally built a GAT-inspired attention network that consumes features from all of the above. I was planning on implementing a Bradley-Terry base model family as well but cut this due to limited time.</p>
+<p>Each tournament is evaluated independently. Models use only data available before the tournament start date, and predictions are made match-by-match through the draw. This ensures strict temporal integrity — no future information leaks into any prediction.</p>
+</section>
+<section id="head-to-head-model" class="level2">
+<h2 class="anchored" data-anchor-id="head-to-head-model">Head-to-Head Model</h2>
+<p>The H2H model is the simplest baseline. It predicts match outcomes purely from historical head-to-head records between two specific players, using Bayesian inference to estimate win probabilities with uncertainty quantification.</p>
+<p><strong>Input:</strong> All prior H2H matches between Player A and Player B before the prediction date.</p>
+<p><strong>Core assumption:</strong> Past H2H record is predictive of future outcomes between the same two players.</p>
+<p><strong>Coverage limitation:</strong> Can only predict when H2H history exists i.e.&nbsp;no fallback for first-time matchups. In practice, coverage ranges from about 20–40% depending on the tournament.</p>
+<section id="the-math" class="level3">
+<h3 class="anchored" data-anchor-id="the-math">The Math</h3>
+<p>I use the Beta-Binomial framework. Before seeing any data, I assume all win probabilities are equally likely:</p>
+<p><span class="math display">\[\theta \sim \text{Beta}(1, 1)\]</span></p>
+<p>This is called a “uniform prior.” The Beta(1,1) distribution is flat from 0 to 1: I have no prior reason to favor either player.</p>
+<p>After observing <span class="math inline">\(w\)</span> wins and <span class="math inline">\(l\)</span> losses for Player A against Player B in <span class="math inline">\(n = w + l\)</span> total matches, the posterior distribution is:</p>
+<p><span class="math display">\[\theta \mid \text{data} \sim \text{Beta}(w + 1, \; l + 1)\]</span></p>
+<p>The posterior represents our updated belief about Player A’s true win probability, combining prior uncertainty with observed evidence. The “+1” terms come from the prior; it’s like adding one phantom win and one phantom loss.</p>
+<p>The point estimate (predicted win probability) is the posterior mean:</p>
+<p><span class="math display">\[\hat{P}(A \text{ wins}) = \frac{\alpha}{\alpha + \beta} = \frac{w + 1}{n + 2}\]</span></p>
+<p>This is similar to the raw win percentage (<span class="math inline">\(w/n\)</span>), but “smoothed” toward 50%. If Player A is 3-0, raw percentage = 100%, but this gives <span class="math inline">\(4/5 = 80%\)</span>, which is more honest about our uncertainty with limited data.</p>
+<p>And the 95% credible interval uses the inverse CDF (quantile function) of the Beta distribution:</p>
+<p><span class="math display">\[CI_{95\%} = \left[ \; F^{-1}_{\text{Beta}}(0.025; \; \alpha, \beta), \quad F^{-1}_{\text{Beta}}(0.975; \; \alpha, \beta) \; \right]\]</span></p>
+<p>More H2H matches → narrower interval → more confidence. With just 2–3 meetings the interval is wide; with 10+ it narrows considerably.</p>
+</section>
+</section>
+<section id="rankings-models" class="level2">
+<h2 class="anchored" data-anchor-id="rankings-models">Rankings Models</h2>
+<p>A family of logistic regression models that predict match outcomes using ATP ranking data — either rank positions, ranking points, or both — following the framework of McHale &amp; Morton (2011). I implemented four variants of increasing complexity.</p>
+<p><strong>Core idea:</strong> ATP rankings encode player strength; I fit logistic regression to learn how ranking differences translate to win probabilities. This matters as a baseline since rankings have near-universal coverage (unlike H2H) and represent what a “naïve but informed” prediction would look like. A lot of predictions are just done based off of ATP rankings.</p>
+<p><strong>Training:</strong> Coefficients fitted via maximum likelihood on historical matches (5 years of data before the prediction date).</p>
+<section id="the-logistic-regression-framework" class="level3">
+<h3 class="anchored" data-anchor-id="the-logistic-regression-framework">The Logistic Regression Framework</h3>
+<p>I wanted to model the probability that Player <span class="math inline">\(i\)</span> beats Player <span class="math inline">\(j\)</span>. Logistic regression gives us:</p>
+<p><span class="math display">\[P(i \text{ wins}) = \sigma(\eta) = \frac{1}{1 + e^{-\eta}}\]</span></p>
+<p>where <span class="math inline">\(\eta\)</span> is a linear combination of features — the logit. But what should these features be?</p>
+</section>
+<section id="option-1-position-model" class="level3">
+<h3 class="anchored" data-anchor-id="option-1-position-model">Option 1: Position Model</h3>
+<p>The simplest feature is the difference in ranking positions:</p>
+<p><span class="math display">\[\eta = \beta \cdot (r_j - r_i)\]</span></p>
+<p>If Player <span class="math inline">\(i\)</span> is ranked #10 and Player <span class="math inline">\(j\)</span> is ranked #50, then <span class="math inline">\((r_j - r_i) = 40\)</span>. A positive <span class="math inline">\(\beta\)</span> means this positive difference increases <span class="math inline">\(i\)</span>’s win probability. I fit <span class="math inline">\(\beta\)</span> from historical data.</p>
+</section>
+<section id="option-2-points-model" class="level3">
+<h3 class="anchored" data-anchor-id="option-2-points-model">Option 2: Points Model</h3>
+<p>Ranking points provide more granular information than position (e.g., #1 with 11,000 pts vs.&nbsp;#2 with 7,000 pts are closer than their positions suggest). So I used:</p>
+<p><span class="math display">\[\eta = \beta \cdot \log\left(\frac{p_i}{p_j}\right)\]</span></p>
+<p>The log transform handles the wide range of points (12,000 for world #1 down to ~1 for fringe players) and makes the ratio symmetric (positive version equal to negative).</p>
+</section>
+<section id="option-3-joint-model" class="level3">
+<h3 class="anchored" data-anchor-id="option-3-joint-model">Option 3: Joint Model</h3>
+<p>Could we get more signal by using both?</p>
+<p><span class="math display">\[\eta = \beta_1 \cdot (r_j - r_i) + \beta_2 \cdot \log\left(\frac{p_i}{p_j}\right) + \beta_0\]</span></p>
+<p><strong>Problem found:</strong> Position and points are highly correlated (<span class="math inline">\(\rho \approx 0.95\)</span>) since points directly determine position. This multicollinearity makes coefficient estimates unstable: in practice, <span class="math inline">\(\beta_1 \approx 0\)</span> and points dominates.</p>
+</section>
+<section id="option-4-enhanced-model" class="level3">
+<h3 class="anchored" data-anchor-id="option-4-enhanced-model">Option 4: Enhanced Model</h3>
+<p>I extended McHale &amp; Morton with two new features capturing recent form:</p>
+<p><span class="math display">\[x_1 = \log(p_i / p_j), \quad x_2 = m_i - m_j, \quad x_3 = c_i - c_j\]</span></p>
+<p><strong>Momentum</strong> (% change in points over 3 months):</p>
+<p><span class="math display">\[m = \frac{p_{\text{current}} - p_{\text{3mo ago}}}{p_{\text{3mo ago}}}\]</span></p>
+<p><strong>Consistency</strong> (inverse of coefficient of variation over recent rankings):</p>
+<p><span class="math display">\[c = \frac{1}{1 + CV}, \quad \text{where } CV = \frac{\sigma(p_{\text{recent}})}{\mu(p_{\text{recent}})}\]</span></p>
+<p>For all models, I fit coefficients by maximizing the log-likelihood over historical matches.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Rankings as “ground truth” for upsets
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>As the most stable of the rankings models, I used the Joint model as a “basis of truth” for determining “upsets” in later model analysis. If the official ATP points — directly correlated with position but more granular — would consider something an upset, I wanted to be true to this and its relative scaling.</p>
+</div>
+</div>
+</section>
+</section>
+<section id="the-elo-model" class="level2">
+<h2 class="anchored" data-anchor-id="the-elo-model">The Elo Model</h2>
+<p>The Elo rating system, originally developed for chess, maintains a dynamic skill rating for each player that updates after every match, sort of like an alternate ranking system. My implementation follows Tennis Abstract’s methodology (as close as I could based on what they publicized), with separate ratings for overall performance and each surface.</p>
+<section id="core-mechanics" class="level3">
+<h3 class="anchored" data-anchor-id="core-mechanics">Core Mechanics</h3>
+<p>Each player starts at a rating of 1500. After each match, the winner gains points and the loser loses points based on how surprising the result was.</p>
+<p><strong>Expected score</strong> (predicted win probability for Player A against Player B):</p>
+<p><span class="math display">\[E_A = \frac{1}{1 + 10^{(R_B - R_A) / 400}}\]</span></p>
+<p>The “400” is a scaling constant. A 400-point rating gap means the higher-rated player has ~91% win probability. A 200-point gap gives ~76%. Equal ratings give 50%.</p>
+<p><strong>Rating update</strong> after a match:</p>
+<p><span class="math display">\[R_A' = R_A + K \cdot (S_A - E_A)\]</span></p>
+<p>where <span class="math inline">\(S_A\)</span> is the actual result (1 for win, 0 for loss) and <span class="math inline">\(K\)</span> is the K-factor.</p>
+</section>
+<section id="dynamic-k-factor" class="level3">
+<h3 class="anchored" data-anchor-id="dynamic-k-factor">Dynamic K-Factor</h3>
+<p>The K-factor is essentially the learning rate of the Elo system: it controls how much a single match can change a player’s rating. Following Tennis Abstract, I use a match-count-dependent K-factor where <span class="math inline">\(m\)</span> is total career matches played:</p>
+<p><span class="math display">\[K = \frac{250}{(m + 5)^{0.4}}\]</span></p>
+<p>New players’ ratings change faster; veterans’ ratings are more stable.</p>
+<p><strong>Grand Slam bonus:</strong> Matches at Grand Slams receive <span class="math inline">\(K_{GS} = 1.1 \times K_{base}\)</span> to reflect their importance.</p>
+</section>
+<section id="surface-specific-ratings-with-blending" class="level3">
+<h3 class="anchored" data-anchor-id="surface-specific-ratings-with-blending">Surface-Specific Ratings with Blending</h3>
+<p>Players maintain four separate ratings: overall, hard, clay, and grass. For surface-specific predictions, I use a 50/50 blend:</p>
+<p><span class="math display">\[R_{\text{blend}} = 0.5 \cdot R_{\text{overall}} + 0.5 \cdot R_{\text{surface}}\]</span></p>
+</section>
+<section id="absence-and-injury-handling" class="level3">
+<h3 class="anchored" data-anchor-id="absence-and-injury-handling">Absence and Injury Handling</h3>
+<p>Players returning from extended absences (8+ weeks without play, excluding off-season) receive rating penalties and temporary K-factor boosts. The return K-factor multiplier decays linearly over 20 matches:</p>
+<p><span class="math display">\[K_{\text{multiplier}} = 1.5 - \frac{0.5 \cdot m_{\text{return}}}{20}\]</span></p>
+<p>where <span class="math inline">\(m_{\text{return}}\)</span> is matches played since returning. This allows the system to quickly re-estimate a returning player’s true level.</p>
+</section>
+<section id="temporal-integrity" class="level3">
+<h3 class="anchored" data-anchor-id="temporal-integrity">Temporal Integrity</h3>
+<p>Weekly rating snapshots are stored in the database. Predictions always use the most recent snapshot before the match date.</p>
+</section>
+</section>
+<section id="the-glicko-2-model" class="level2">
+<h2 class="anchored" data-anchor-id="the-glicko-2-model">The Glicko-2 Model</h2>
+<p>Glicko-2 extends Elo by adding two additional parameters: Rating Deviation (RD) representing uncertainty about a player’s true skill, and Volatility representing how consistently a player performs. This allows the model to express confidence intervals and give less extreme predictions when uncertainty is high.</p>
+<p>To my knowledge, this is the first application of Glicko-2 to tennis prediction, despite Elo being standard in the field.</p>
+<section id="three-parameters-per-player" class="level3">
+<h3 class="anchored" data-anchor-id="three-parameters-per-player">Three Parameters Per Player</h3>
+<ul>
+<li><strong>Rating</strong> (skill estimate): starts at 1500, same as Elo</li>
+<li><strong>RD</strong> (uncertainty): starts at 350 for new players</li>
+<li><strong>Volatility</strong> (consistency): starts at ~0.06</li>
+</ul>
+<p>To understand the value: a player rated 1800 ± 50 (low RD) is reliably around 1800. A player rated 1800 ± 150 (high RD) could plausibly be anywhere from 1500–2100. This distinction is something Elo simply cannot express.</p>
+</section>
+<section id="the-g-function" class="level3">
+<h3 class="anchored" data-anchor-id="the-g-function">The g-Function</h3>
+<p>The key innovation of Glicko is the g-function, which dampens the rating difference based on uncertainty:</p>
+<p><span class="math display">\[g(\phi) = \frac{1}{\sqrt{1 + 3\phi^2 / \pi^2}}\]</span></p>
+<p>where <span class="math inline">\(\phi\)</span> combines both players’ uncertainty: <span class="math inline">\(\phi = \sqrt{RD_A^2 + RD_B^2}\)</span>.</p>
+<p>When uncertainty is low, <span class="math inline">\(g \approx 1\)</span> and predictions behave like Elo. When uncertainty is high, <span class="math inline">\(g &lt; 1\)</span> and predictions compress toward 50%. This prevents overconfident predictions for players we don’t know well.</p>
+</section>
+<section id="win-probability" class="level3">
+<h3 class="anchored" data-anchor-id="win-probability">Win Probability</h3>
+<p><span class="math display">\[P(A \text{ beats } B) = \frac{1}{1 + 10^{-g(\phi) \cdot (R_A - R_B)/400}}\]</span></p>
+<p>Consider two players both rated 1700, but Player A has RD=50 (well-known) and Player B has RD=200 (uncertain). Even with equal ratings, the high combined uncertainty makes the prediction closer to 50% than pure Elo would give.</p>
+</section>
+<section id="rating-updates" class="level3">
+<h3 class="anchored" data-anchor-id="rating-updates">Rating Updates</h3>
+<p>After a match, ratings update based on surprise and uncertainty:</p>
+<p><span class="math display">\[R_{\text{new}} = R_{\text{old}} + RD^2 \cdot g(\phi_{\text{opponent}}) \cdot (S - E)\]</span></p>
+<p>where <span class="math inline">\(S\)</span> is the actual outcome and <span class="math inline">\(E\)</span> is the expected score. Higher RD means bigger updates: uncertain players’ ratings move faster as we learn their true skill.</p>
+</section>
+<section id="rd-updates" class="level3">
+<h3 class="anchored" data-anchor-id="rd-updates">RD Updates</h3>
+<p>RD decreases after playing (we become more certain), where <span class="math inline">\(v\)</span> is the match variance:</p>
+<p><span class="math display">\[RD_{\text{new}} = \frac{1}{\sqrt{1/RD_{\text{old}}^2 + 1/v}}\]</span></p>
+<p>RD increases during inactivity (we become less certain):</p>
+<p><span class="math display">\[RD_{\text{new}} = \sqrt{RD_{\text{old}}^2 + \sigma^2}\]</span></p>
+<p>where <span class="math inline">\(\sigma\)</span> is the player’s volatility.</p>
+</section>
+<section id="uncertainty-weighted-surface-blending" class="level3">
+<h3 class="anchored" data-anchor-id="uncertainty-weighted-surface-blending">Uncertainty-Weighted Surface Blending</h3>
+<p>Unlike Elo’s fixed 50/50 blend, Glicko-2 weights by inverse RD — more certain ratings get more weight:</p>
+<p><span class="math display">\[w_{\text{overall}} = \frac{1}{RD_{\text{overall}}}, \quad w_{\text{surface}} = \frac{1}{RD_{\text{surface}}}\]</span></p>
+<p><span class="math display">\[R_{\text{blend}} = \frac{R_{\text{overall}} \cdot w_{\text{overall}} + R_{\text{surface}} \cdot w_{\text{surface}}}{w_{\text{overall}} + w_{\text{surface}}}\]</span></p>
+<p>This is a key advantage: if a player has 200 matches on hard court (low RD) but only 10 on grass (high RD), the blended grass prediction leans more on the reliable overall rating rather than the uncertain grass-specific one.</p>
+</section>
+<section id="surface-specific-rating-triplets" class="level3">
+<h3 class="anchored" data-anchor-id="surface-specific-rating-triplets">Surface-Specific Rating Triplets</h3>
+<p>Each player maintains four full rating triplets (rating + RD + volatility): one overall and one for each surface. Rating periods are 14 days.</p>
+</section>
+</section>
+<section id="nmf-derived-style-factors" class="level2">
+<h2 class="anchored" data-anchor-id="nmf-derived-style-factors">NMF-Derived Style Factors</h2>
+<p>Ratings produce one number per player, but tennis is a game of matchups. Consider that Ostapenko consistently beats Swiatek despite roughly 20% Elo probability. Something beyond raw skill level is at play.</p>
+<p>The insight, adapted from Sackmann (2025) — “An Inside-Out Attempt to Classify Playing Styles” — is this: if players have similar unexpected results against the same opponents, they may share style attributes. We can extract latent factors from H2H deviations using Non-negative Matrix Factorization (NMF).</p>
+<p><strong>My extension:</strong> Sackmann did WTA + Elo. I implemented ATP + Elo and ATP + Glicko-2, then integrated the factors back into match predictions, which is also something Sackmann’s original analysis did not do. His analysis stopped at identifying player clusters and visualizing style similarities. I took it a step further: using the extracted style factors to adjust the base rating probability, and testing whether matchup-aware predictions outperform pure rating models.</p>
+<section id="building-the-deviation-matrix" class="level3">
+<h3 class="anchored" data-anchor-id="building-the-deviation-matrix">Building the Deviation Matrix</h3>
+<p>For the top 100 players at each tournament, I build a 100×100 deviation matrix. For each pair of players <span class="math inline">\((i, j)\)</span>:</p>
+<p><span class="math display">\[\text{deviation}[i,j] = \text{actual\_win\_rate}[i \text{ vs } j] - \text{expected\_win\_rate}[i \text{ vs } j]\]</span></p>
+<p>Example: Djokovic played Alcaraz 3 times, won 2. Actual win rate = 0.67. Elo predicted 0.55. Deviation = +0.12.</p>
+<p>The matrix is antisymmetric: <span class="math inline">\(\text{dev}[i,j] = -\text{dev}[j,i]\)</span>.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/dev_matrix.png" class="img-fluid figure-img"></p>
+<figcaption>Deviation matrix construction. Numbers are fake and illustrative here.</figcaption>
+</figure>
+</div>
+<p>H2H matches are drawn from the prior 52 weeks only. This is less data, but players change a lot over time. Older H2Hs may not reflect current playstyles.</p>
+</section>
+<section id="factorization" class="level3">
+<h3 class="anchored" data-anchor-id="factorization">Factorization</h3>
+<p>NMF is a dimensionality reduction technique most commonly used in recommendation systems: Netflix uses it to find that if you and I rate the same movies similarly, we probably share latent taste preferences. Sackmann adapted this to tennis: if two players have similar unexpected results against the same opponents, they might share latent style attributes that affect matchups in similar ways.</p>
+<p>NMF decomposes the deviation matrix <span class="math inline">\(V\)</span> into two smaller matrices:</p>
+<p><span class="math display">\[V_{100 \times 100} \approx W_{100 \times 5} \times H_{5 \times 100}\]</span></p>
+<ul>
+<li><strong>W matrix</strong> (player × factor): each row is a player, each column is a latent factor. These become the style factors.</li>
+<li><strong>H matrix</strong> (factor × opponent): how each factor affects matchups against each opponent. Discarded.</li>
+</ul>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/W_matrix.png" class="img-fluid figure-img"></p>
+<figcaption>W matrix decomposition</figcaption>
+</figure>
+</div>
+<p>We keep the W matrix (100 players × 5 factors, normalized to [0, 1]) as the output. The H matrix is discarded because it isn’t portable — it’s tied to the specific 100 players in the matrix, and I have a lot more players than that I want to predict on.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/SF_matrix.png" class="img-fluid figure-img"></p>
+<figcaption>Style factor output</figcaption>
+</figure>
+</div>
+</section>
+<section id="what-do-the-factors-mean" class="level3">
+<h3 class="anchored" data-anchor-id="what-do-the-factors-mean">What Do the Factors Mean?</h3>
+<p>They’re latent; which means they’re not labeled “aggression” or “serve power.” NMF discovers patterns in matchup deviations, but I honestly don’t know what real-world attributes they correspond to. That’s okay, since I use them mathematically, not interpretively. (More on my attempts to interpret them in the NMF Results section.)</p>
+</section>
+<section id="integrating-style-factors-into-predictions" class="level3">
+<h3 class="anchored" data-anchor-id="integrating-style-factors-into-predictions">Integrating Style Factors into Predictions</h3>
+<p>Style factors are recomputed per tournament to avoid data leakage. The adjustment formula:</p>
+<p><span class="math display">\[\text{avg\_diff} = \text{mean}(|P1\_\text{factors} - P2\_\text{factors}|)\]</span></p>
+<p><span class="math display">\[\text{adjustment} = \text{avg\_diff} \times \frac{\text{max\_adj}}{2.5}\]</span></p>
+<p><span class="math display">\[\text{final\_prob} = \text{clip}(\text{base\_prob} + \text{adjustment}, \; 0.01, \; 0.99)\]</span></p>
+<p>The base probability is just the win probability from the base Elo or Glicko-2 model before adjustment. Style factors nudge the probability up or down based on players’ style profile differences.</p>
+<p><strong>Why divide by 2.5?</strong> Empirical scaling. Factors are [0,1], so avg_diff typically ranges 0–0.5. Division by 2.5 maps this to a sensible adjustment range. In future versions I would probably try different values here.</p>
+</section>
+<section id="configurations-tested" class="level3">
+<h3 class="anchored" data-anchor-id="configurations-tested">Configurations Tested</h3>
+<p>I tested 14 configurations per model (Elo and Glicko-2):</p>
+<ul>
+<li><strong>Baselines:</strong> Overall only, Surface only (0% adjustment)</li>
+<li><strong>NMF variants:</strong> 5%, 10%, 25%, 50%, 75%, 100% max adjustment</li>
+<li><strong>Surface + NMF combinations</strong></li>
+</ul>
+<p>What max_adjustment means: 5% = max ±0.05 shift (conservative); 25% = max ±0.25 shift (moderate); 100% = style can override rating (aggressive).</p>
+</section>
+</section>
+<section id="gat-inspired-attention-network" class="level2">
+<h2 class="anchored" data-anchor-id="gat-inspired-attention-network">GAT-Inspired Attention Network</h2>
+<p>The most complex model in the pipeline. Each match is represented by 270 features pulled from the Neo4j database, and the architecture uses cross-attention mechanisms to model serve-versus-return matchups explicitly.</p>
+<p>I call it “GAT-inspired” because it uses the multi-head attention mechanisms from Graph Attention Networks but applied to tennis matchups rather than traditional node-to-node graph problems. Instead of “node attends to neighbor nodes,” I have “P1’s serve attends to P2’s return.” It’s basically the same math but a different application.</p>
+<section id="input-features-270-total" class="level3">
+<h3 class="anchored" data-anchor-id="input-features-270-total">Input Features (270 total)</h3>
+<p>Each player gets 116 features:</p>
+<ul>
+<li><strong>Basic (3):</strong> age, height, handedness</li>
+<li><strong>52-week stats (31):</strong> serve, return, break points, overall performance</li>
+<li><strong>4-week form (27):</strong> recent performance</li>
+<li><strong>8-week form (27):</strong> medium-term form</li>
+<li><strong>Surface stats (3):</strong> win%, serve%, return%</li>
+<li><strong>Form deltas (2):</strong> 4w−52w, 8w−52w (detecting improvement or decline)</li>
+<li><strong>Rankings (2):</strong> rank + points</li>
+<li><strong>Relative stats (5):</strong> performance versus peer group (top 10, top 20, top 50, top 100, top 200)</li>
+<li><strong>Elo (2):</strong> overall + surface</li>
+<li><strong>Glicko-2 (4):</strong> rating + RD (overall + surface)</li>
+<li><strong>Style Factors (10):</strong> 5 Elo-NMF + 5 Glicko-NMF</li>
+</ul>
+<p>Plus 38 differential features (P1 minus P2 for key stats), giving the model an explicit comparison signal.</p>
+<p><strong>Total:</strong> P1 (116) + P2 (116) + Differentials (38) = 270 features.</p>
+</section>
+<section id="architecture" class="level3">
+<h3 class="anchored" data-anchor-id="architecture">Architecture</h3>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/GAT_flow.png" class="img-fluid figure-img"></p>
+<figcaption>GAT architecture flow</figcaption>
+</figure>
+</div>
+<p>The architecture flows through six stages:</p>
+<p><strong>1. Input:</strong> 270 raw features.</p>
+<p><strong>2. Encode:</strong> Six encoder modules run in parallel, each transforming raw stats into a hidden_dim-dimensional representation (64, 96, or 128). Four use Siamese architecture (same weights for P1 and P2, ensuring symmetry — P1’s 70% serve rate and P2’s 70% serve rate get identical encodings).</p>
+<p><strong>3. Cross-Attention:</strong> Four cross-attention operations model matchups. Query comes from the attacker’s encoding, Key and Value from the defender’s encoding. This lets the model learn: “Given P1’s serve encoding, which parts of P2’s return encoding are most relevant?”</p>
+<p>Three matchup types:</p>
+<ul>
+<li><strong>1st Serve:</strong> ace%, 1st serve%, 1st won% vs 1st return%</li>
+<li><strong>2nd Serve:</strong> 2nd serve won%, DF% vs 2nd return%</li>
+<li><strong>Break Points:</strong> BP saved%, hold% vs BP converted%, break%</li>
+</ul>
+<p>Plus a <strong>Style Attention</strong> module with both cross-attention and bilinear interaction, directly multiplying P1’s style factors with P2’s style factors.</p>
+<p>Rating and Form modules skip attention — they already contain both players’ information and have no serve-versus-return asymmetry to model.</p>
+<p><strong>4. Concatenate:</strong> Stack all 6 outputs (6 × hidden_dim).</p>
+<p><strong>5. Fusion MLP:</strong> A 2-layer neural network with residual connections, LayerNorm, and dropout. This is where the model learns cross-module interactions: “A dominant first serve matters more when combined with weak break-point defense.”</p>
+<p><strong>6. Output:</strong> Sigmoid to produce P(Player 1 wins).</p>
+</section>
+<section id="cross-attention-mechanism" class="level3">
+<h3 class="anchored" data-anchor-id="cross-attention-mechanism">Cross-Attention Mechanism</h3>
+<p>The attention mechanism inside each module:</p>
+<p><span class="math display">\[\text{Attention}(Q, K, V) = \text{softmax}\left(\frac{QK^T}{\sqrt{d}}\right) V\]</span></p>
+<p>With multi-head attention (2–4 heads), each head independently learns what to focus on. One head might learn to focus on ace rate; another on second serves return percents. You don’t specify these: backpropagation figures it out.</p>
+</section>
+<section id="training-configuration" class="level3">
+<h3 class="anchored" data-anchor-id="training-configuration">Training Configuration</h3>
+<ul>
+<li><strong>Loss:</strong> Binary Cross-Entropy (BCE)</li>
+<li><strong>Optimizer:</strong> AdamW (decoupled weight decay)</li>
+<li><strong>Scheduler:</strong> ReduceLROnPlateau (0.5× after 5 epochs without improvement)</li>
+<li><strong>Early stopping:</strong> Monitor validation AUC with patience of 15 epochs; best model checkpoint saved when val AUC improves</li>
+</ul>
+</section>
+<section id="data-splits" class="level3">
+<h3 class="anchored" data-anchor-id="data-splits">Data Splits</h3>
+<ul>
+<li><strong>Train:</strong> 2008–2015 (learn patterns)</li>
+<li><strong>Validation:</strong> 2016–2018 (tune + early stop)</li>
+<li><strong>Test:</strong> 2019–2024 (final evaluation)</li>
+</ul>
+<p>I looked a Masters and Grand Slams only to (1) save time, (2) keep the highest data quality, and have (3) the most matches per tournament processed.</p>
+</section>
+<section id="hyperparameter-sweep" class="level3">
+<h3 class="anchored" data-anchor-id="hyperparameter-sweep">Hyperparameter Sweep</h3>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Parameter</th>
+<th>Values Tested</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>hidden_dim</td>
+<td>64, 96, 128</td>
+</tr>
+<tr class="even">
+<td>num_heads</td>
+<td>2, 4</td>
+</tr>
+<tr class="odd">
+<td>dropout</td>
+<td>0.15, 0.2, 0.3</td>
+</tr>
+<tr class="even">
+<td>learning_rate</td>
+<td>0.0005, 0.001</td>
+</tr>
+</tbody>
+</table>
+<p>Fixed: batch_size=64, weight_decay=1e-4, max_epochs=100, gradient_clip=1.0.</p>
+<p>Model sizes range from 100K–400K parameters. 10 configurations tested; best selected by validation AUC. Training took 10–20 minutes per configuration on CPU.</p>
+</section>
+<section id="key-design-decisions" class="level3">
+<h3 class="anchored" data-anchor-id="key-design-decisions">Key Design Decisions</h3>
+<ul>
+<li><strong>Position randomization:</strong> 50/50 P1/P2 assignment prevents the model from learning “P1 usually wins” bias.</li>
+<li><strong>Temporal integrity:</strong> All feature queries use the date before the match date.</li>
+<li><strong>Peer comparison:</strong> Stats computed relative to ranking tier (top 10, top 20, top 50, etc.) rather than absolute values.</li>
+</ul>
+</section>
+</section>
+<section id="evaluating-models" class="level2">
+<h2 class="anchored" data-anchor-id="evaluating-models">Evaluating Models</h2>
+<p>I use a few different metrics to evaluate and compare models, primarily Accuracy and Brier score.</p>
+<section id="accuracy" class="level3">
+<h3 class="anchored" data-anchor-id="accuracy">Accuracy</h3>
+<p><span class="math display">\[\text{Accuracy} = \frac{\text{Correct Predictions}}{\text{Total Predictions}}\]</span></p>
+<p>Simple but ignores confidence. A 51% prediction and a 99% prediction are treated the same if both correct.</p>
+</section>
+<section id="brier-score-primary-calibration-metric" class="level3">
+<h3 class="anchored" data-anchor-id="brier-score-primary-calibration-metric">Brier Score (Primary Calibration Metric)</h3>
+<p><span class="math display">\[\text{Brier} = \frac{1}{N} \sum_{i=1}^{N} (\hat{p}_i - y_i)^2\]</span></p>
+<p>where <span class="math inline">\(y_i\)</span> is the actual outcome (1 if win, 0 if loss). This measures the average squared distance between prediction and reality. Lower is better.</p>
+<p>Predict 80% and they win: <span class="math inline">\((0.8 - 1)^2 = 0.04\)</span> ✓. Predict 80% and they lose: <span class="math inline">\((0.8 - 0)^2 = 0.64\)</span> ✗.</p>
+<p><strong>Interpreting Brier scores:</strong> 0.25 is random (predicting 50/50 every match). Typical baseline models land around 0.20–0.22. Good models get below 0.20. Sophisticated betting markets achieve around 0.18–0.19. A difference of 0.005–0.01 is generally meaningful in sports prediction.</p>
+</section>
+<section id="why-brier-over-accuracy" class="level3">
+<h3 class="anchored" data-anchor-id="why-brier-over-accuracy">Why Brier Over Accuracy?</h3>
+<p>Two models, identical accuracy, different usefulness:</p>
+<ul>
+<li><strong>Model A:</strong> Always predicts 51% → 65% accuracy, Brier ≈ 0.23</li>
+<li><strong>Model B:</strong> Confident when sure → 65% accuracy, Brier ≈ 0.19</li>
+</ul>
+<p>Model B is probably better since its confidence actually means something. There’s a fundamental tradeoff here: conservative models (predictions near 50%) have better Brier but lower accuracy; aggressive models (extreme probabilities) have higher accuracy when right but worse Brier when wrong. I report both.</p>
+</section>
+<section id="additional-metrics-gat-models" class="level3">
+<h3 class="anchored" data-anchor-id="additional-metrics-gat-models">Additional Metrics (GAT Models)</h3>
+<p><strong>AUC:</strong> How well does the model separate winners from losers by predicted probability? If you compare a match P1 won versus one P1 lost, how often did the model give higher probability to the win? 0.5 = random, 1.0 = perfect. I use AUC for early stopping because it’s more stable during training than Brier.</p>
+<p><strong>Log Loss (= BCE Loss):</strong> Like Brier but uses logarithms, so confident wrong predictions are punished catastrophically. If you predict 99% and they lose, Brier gives you 0.98, but log loss gives you <span class="math inline">\(-\log(0.01) \approx 4.6\)</span>.</p>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

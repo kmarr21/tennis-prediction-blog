@@ -1,0 +1,373 @@
+---
+title: "NMF Models"
+---
+
+The initial lofty goal was to try to incorporate "style" into this somehow. Tennis tends to result in a lot of strange H2Hs; upsets that, rankings-wise and to a new viewer, might not seem to make sense. But if you've been watching the sport for a long time (which I have), many of these are actually not that shocking. Of course, there's also the upsets that accompany injury speculation, but that's not easy to input into a model.
+
+If you remember from Methods, I attempted to solve this by using **non-negative matrix factorization**, a system from recommendation systems, in an attempt to reverse engineer playing style. In other words: *can we infer style from results?* Are there latent patterns in H2H idiosyncrasies that may reveal something about stylistic mismatches?
+
+So first, in the style of TennisAbstract, I decided to look at the most unique players by style factor and then group them by style factor to see if anything emerged.
+
+## Which Players Are Most "Unique"?
+
+Uniqueness is calculated with Euclidean distance in the 5-dimensional style factor space:
+
+```
+# For each player i:
+uniqueness[i] = mean(distance(player_i, player_j) for all j ≠ i)
+```
+
+I'm working in 5-dimensional space (for 5 style factors). The maximum distance would be if one player was [0,0,0,0,0] and another was [1,1,1,1,1], making the max distance ~2.236.
+
+### Elo Style Factors
+
+![20 most unique players by Elo style factors](images/elo_unique_web.png)
+
+```
+Top 20 Most Unique Players (ELO factors):
+    1. Nicolas Jarry         uniqueness: 1.0126
+    2. Andrey Rublev         uniqueness: 0.9964
+    3. Yannick Hanfmann      uniqueness: 0.9293
+    4. Taylor Fritz          uniqueness: 0.9220
+    5. Ugo Humbert           uniqueness: 0.8930
+    6. Botic Van De Zandschulp uniqueness: 0.8821
+    7. Alexander Zverev      uniqueness: 0.8712
+    8. Jordan Thompson       uniqueness: 0.8395
+    9. Roman Safiullin       uniqueness: 0.8225
+   10. Karen Khachanov       uniqueness: 0.8089
+   11. Mackenzie Mcdonald    uniqueness: 0.7845
+   12. Ben Shelton           uniqueness: 0.7836
+   13. Tallon Griekspoor     uniqueness: 0.7769
+   14. Gael Monfils          uniqueness: 0.7719
+   15. Rinky Hijikata        uniqueness: 0.7713
+   16. Jannik Sinner         uniqueness: 0.7500
+   17. Daniil Medvedev       uniqueness: 0.7331
+   18. Marcos Giron          uniqueness: 0.7305
+   19. Stefanos Tsitsipas    uniqueness: 0.7266
+   20. Zhizhen Zhang         uniqueness: 0.7161
+```
+
+These players are... interesting. Nicolas Jarry tops the list — his style factor profile is furthest from everyone else. Rublev, Hanfmann, Fritz round out the top. These definitely necessarily the best players, but they're the ones whose styles *seem* to create unusual matchup dynamics.
+
+A lot of these players are prone to either making big upsets (Van De Zandschulp, Jarry, Humbert) or to being upset by random specific types of players (Rublev, Fritz, Zverev). But other than that? I have no idea what pattern I'm seeing here. This is what TennisAbstract found as well for the WTA: that the uniqueness rankings are strange.
+
+### Glicko-2 Style Factors
+
+![20 most unique players by Glicko-2 style factors](images/glicko_unique_web.png)
+
+```
+Top 20 Most Unique Players (Glicko factors):
+    1. Taylor Fritz          uniqueness: 1.0033
+    2. Ugo Humbert           uniqueness: 0.9637
+    3. Daniil Medvedev       uniqueness: 0.9121
+    4. Alexander Zverev      uniqueness: 0.8580
+    5. Hubert Hurkacz        uniqueness: 0.8454
+    6. Jannik Sinner         uniqueness: 0.8412
+    7. Botic Van De Zandschulp uniqueness: 0.8225
+    8. Nicolas Jarry         uniqueness: 0.8205
+    9. Tallon Griekspoor     uniqueness: 0.8032
+   10. Andrey Rublev         uniqueness: 0.7967
+   11. Novak Djokovic        uniqueness: 0.7780
+   12. Ben Shelton           uniqueness: 0.7402
+   13. Zhizhen Zhang         uniqueness: 0.7369
+   14. Karen Khachanov       uniqueness: 0.7278
+   15. Alex Michelsen        uniqueness: 0.7266
+   16. Rinky Hijikata        uniqueness: 0.7237
+   17. Alexander Bublik      uniqueness: 0.7186
+   18. Roman Safiullin       uniqueness: 0.7164
+   19. Tomas Machac          uniqueness: 0.7156
+   20. Yannick Hanfmann      uniqueness: 0.6930
+```
+
+Here we see many of the same names appear (Humbert, Medvedev, Zverev, Sinner), but rankings shuffle. Taylor Fritz jumps to #1 (was #4 in Elo). Sinner moves up to #6 versus #16 in Elo. Djokovic appears at #11 — interesting that he shows up as stylistically unique despite being the most successful player. Hmm.
+
+## Overlap Between Elo and Glicko Uniqueness
+
+This overlap is interesting and does make some sense, since they're both ranking systems, but capture slightly different things:
+
+- **Elo style factors** capture deviations from expected results based on **skill rating**. If Player A (ELO 1800) beats Player B (ELO 1600) as expected, no signal. But if Player A consistently loses to certain types of players despite being higher-rated, that shows up as a style pattern.
+
+- **Glicko style factors** capture deviations from expected results accounting for **skill rating + uncertainty**. Because Glicko-2 incorporates Rating Deviation (how confident I am in each player's rating), it's more forgiving of unexpected results when players have limited match history. Style factors emerge only when results deviate from what Glicko-2 expected *after* accounting for uncertainty.
+
+So Elo asks "given how good this players are, who underperforms/overperforms against who?" and Glicko asks "given how good these players are and *how sure we are about that*, who underperforms/overperforms against who?"
+
+Which sort of says to me, unique Glicko players have somewhat *surprising* H2Hs. Whereas some players with unique Elo may just be more likely to be beat by players on hot-streaks or due to uncertainty in a sense. A hypothesis, but it is interesting!
+
+```
+Correlation between ELO and Glicko uniqueness: r = 0.8193
+
+Players in top 20 unique for BOTH:
+  Daniil Medvedev       ELO rank: 17, Glicko rank:  3
+  Andrey Rublev         ELO rank:  2, Glicko rank: 10
+  Alexander Zverev      ELO rank:  7, Glicko rank:  4
+  Ugo Humbert           ELO rank:  5, Glicko rank:  2
+  Jannik Sinner         ELO rank: 16, Glicko rank:  6
+  Taylor Fritz          ELO rank:  4, Glicko rank:  1
+  Zhizhen Zhang         ELO rank: 20, Glicko rank: 13
+  Yannick Hanfmann      ELO rank:  3, Glicko rank: 20
+  Nicolas Jarry         ELO rank:  1, Glicko rank:  8
+  Karen Khachanov       ELO rank: 10, Glicko rank: 14
+  Ben Shelton           ELO rank: 12, Glicko rank: 12
+  Botic Van De Zandschulp  ELO rank:  6, Glicko rank:  7
+  Tallon Griekspoor     ELO rank: 13, Glicko rank:  9
+  Rinky Hijikata        ELO rank: 15, Glicko rank: 16
+  Roman Safiullin       ELO rank:  9, Glicko rank: 18
+
+Total overlap: 15 / 20 players
+
+Only in ELO top 20: {'Stefanos Tsitsipas', 'Gael Monfils', 
+                     'Marcos Giron', 'Jordan Thompson', 'Mackenzie Mcdonald'}
+Only in Glicko top 20: {'Tomas Machac', 'Novak Djokovic', 
+                        'Alex Michelsen', 'Hubert Hurkacz', 'Alexander Bublik'}
+```
+
+The 0.82 correlation is good though: it means both systems are capturing similar underlying patterns, validating that the style factors are real. The differences are in how they weight uncertainty, not fundamentally different signals.
+
+## Player Groups by Factor
+
+I grouped players by which factor they score highest on to see if interpretable patterns emerge. And honestly? Mostly they don't. These are latent factors, not labeled playing styles.
+
+### For Elo:
+
+```
+Highest elo_factor_1 (Top 10):        Highest elo_factor_2 (Top 10):
+    1. Karen Khachanov    1.0000          1. Mackenzie Mcdonald  1.0000
+    2. Jaume Munar        0.9715          2. Alexander Zverev    0.9135
+    3. Hubert Hurkacz     0.8441          3. Jannik Sinner       0.8850
+    4. Ben Shelton        0.8439          4. Novak Djokovic      0.8800
+    5. Adrian Mannarino   0.8124          5. Ugo Humbert         0.8797
+    6. Maximilian Marterer 0.8109         6. Tallon Griekspoor   0.8794
+    7. Sebastian Baez     0.7549          7. Alexander Bublik    0.8418
+    8. Roberto Bautista Agut 0.7498       8. Matteo Arnaldi      0.8335
+    9. Alexander Bublik   0.7473          9. Alex Michelsen      0.8167
+   10. Dominik Koepfer    0.7464         10. Jan Lennard Struff  0.7731
+
+Highest elo_factor_3 (Top 10):        Highest elo_factor_4 (Top 10):
+    1. Roman Safiullin    1.0000          1. Andrey Rublev       1.0000
+    2. Jordan Thompson    0.8462          2. Rinky Hijikata      0.8777
+    3. Nicolas Jarry      0.8058          3. Nicolas Jarry       0.8620
+    4. Zhizhen Zhang      0.7537          4. Arthur Fils         0.8327
+    5. Miomir Kecmanovic  0.7524          5. Ugo Humbert         0.8206
+    6. Tomas Machac       0.7345          6. Stefanos Tsitsipas  0.8192
+    7. Roberto Carballes Baena 0.7271     7. Botic Van De Zandschulp 0.8129
+    8. Casper Ruud        0.7215          8. Max Purcell         0.7778
+    9. Botic Van De Zandschulp 0.7158     9. Francisco Cerundolo 0.7526
+   10. Laslo Djere        0.6835         10. Emil Ruusuvuori     0.7462
+
+Highest elo_factor_5 (Top 10):
+    1. Yannick Hanfmann   1.0000
+    2. Taylor Fritz       0.9850
+    3. Marcos Giron       0.8094
+    4. Jiri Lehecka       0.7830
+    5. Thiago Monteiro    0.7205
+    6. Frances Tiafoe     0.6912
+    7. Gregoire Barrere   0.6842
+    8. Alex De Minaur     0.6830
+    9. Gael Monfils       0.6633
+   10. Daniil Medvedev    0.6086
+```
+
+**Factor 1:** No idea. Players who tend to notch upsets sometimes I guess? Sort of adaptable players I guess.
+
+**Factor 2:** Solid baseliners, lot of solid backhand players in here... lot of good servers as well, many who rely on that aspect of their game to get the rest going.
+
+**Factor 4:** Um, good forehands maybe? Forehand-reliant games for sure...
+
+**Factor 5:** Lot of baseliners here, consistent gameplay sort of players (you mostly know what you're going to get stylistically at least).
+
+### For Glicko:
+
+```
+Highest glicko_factor_1 (Top 10):     Highest glicko_factor_2 (Top 10):
+    1. Botic Van De Zandschulp 1.0000     1. Daniil Medvedev     1.0000
+    2. Nicolas Jarry      0.9644          2. Alexander Zverev    0.8561
+    3. Ben Shelton        0.8694          3. Andrey Rublev       0.6931
+    4. Roman Safiullin    0.8045          4. Casper Ruud         0.6561
+    5. Roberto Carballes Baena 0.7586     5. Matteo Arnaldi      0.6542
+    6. Tomas Machac       0.7265          6. Alex De Minaur      0.6359
+    7. Stefanos Tsitsipas 0.7079          7. Jannik Sinner       0.6093
+    8. Sebastian Ofner    0.6990          8. Taylor Fritz        0.5654
+    9. Rinky Hijikata     0.6906          9. Gael Monfils        0.5468
+   10. Tommy Paul         0.6721         10. Grigor Dimitrov     0.5143
+
+Highest glicko_factor_3 (Top 10):     Highest glicko_factor_4 (Top 10):
+    1. Ugo Humbert        1.0000          1. Taylor Fritz        1.0000
+    2. Jannik Sinner      0.8332          2. Hubert Hurkacz      0.8966
+    3. Arthur Fils        0.8074          3. Yannick Hanfmann    0.7842
+    4. Alejandro Tabilo   0.6982          4. Jiri Lehecka        0.6978
+    5. Andrey Rublev      0.6579          5. Karen Khachanov     0.6946
+    6. Hamad Medjedovic   0.6489          6. Sebastian Baez      0.6781
+    7. Sebastian Korda    0.6176          7. Jaume Munar         0.6234
+    8. Marton Fucsovics   0.5918          8. Dominik Koepfer     0.6212
+    9. Alexander Shevchenko 0.5748        9. Lorenzo Sonego      0.6047
+   10. Alexander Zverev   0.5719         10. Adrian Mannarino    0.6004
+
+Highest glicko_factor_5 (Top 10):
+    1. Tallon Griekspoor  1.0000
+    2. Zhizhen Zhang      0.9081
+    3. Novak Djokovic     0.8571
+    4. Jordan Thompson    0.8190
+    5. Carlos Alcaraz     0.7812
+    6. Alex Michelsen     0.7693
+    7. Tomas Machac       0.7107
+    8. Lorenzo Musetti    0.7104
+    9. Alexander Bublik   0.7023
+   10. Thiago Seyboth Wild 0.6998
+```
+
+**Factor 1:** Sort of similar to elo factor 4, but I really cannot figure out what they have in common...
+
+**Factor 2:** This is just a lot of higher ranked players, which is interesting. Lot of good hardcourt players though, many very good servers perhaps?
+
+**Factor 3:** Would guess forehand-centric maybe, but there is a few strange ones in here... players who performed well on indoor hardcourt in the past few years.
+
+**Factor 4:** Ok lot of good servers in here, but then we have Baez, Sonego, Mannarino... Hm. Lot of players who hit the ball very *flat* though.
+
+**Factor 5:** Good grass players?
+
+I also looked at plots of different style factors vs. each other (with players colored by their most prominent style factor) to see if anything jumped out at me. It's mostly nonsense, but you can explore them in the [Style Factor Space Appendix](#style-factor-space-plots) below.
+
+**The honest conclusion:** These are latent factors, not human-labeled styles. They capture something predictive, but we can't always name it. The value is in using them for prediction, not necessarily understanding them. But just because I can't discern anything visually from them doesn't mean they aren't telling us something that will be valuable to input to our models.
+
+## NMF Impact on Model Performance
+
+Despite the uninterpretability, the style factors actually help prediction *dramatically*.
+
+### Elo + NMF
+
+![Elo models: accuracy and Brier vs NMF influence](images/elo_sf_influence.png)
+
+NMF style factors improve Elo models almost **linearly**. So the more you let style have an influence, the better the model performs. Accuracy climbs from ~67% baseline to ~72% at 100% NMF influence — a 5 percentage point gain. Brier drops from ~0.205 to ~0.178 — substantial calibration improvement as well. And there seemed to be no diminishing returns or overfitting. The curves are remarkably linear all the way to 100%.
+
+### Glicko-2 + NMF
+
+![Glicko-2 models: accuracy and Brier vs NMF influence](images/glicko_sf_influence.png)
+
+I found the same pattern with Glicko-2: NMF improves both accuracy and Brier across the board. But notice the accuracy curve is flattening: Glicko-2 Surface approaches 83% but the gains slow down after 75% influence. This suggests we may be hitting an accuracy ceiling and that there's only so much signal to extract from H2H patterns. Brier keeps improving linearly though.
+
+### Full Leaderboard
+
+![Full NMF model leaderboard](images/acc_brier_nmf_table.png)
+
+Being Glicko-based, surface-specific, and maximum NMF are most important to best accuracy. But **NMF improves Brier too, and Elo still wins best Brier.** Glicko-2 Surface at 100% NMF tops accuracy at 83.08%. But Elo Surface + NMF at 100% gets 0.1777 Brier which is better than any Glicko-2 variant.
+
+The accuracy-calibration tradeoff persists even with NMF: Glicko-2 wins accuracy, Elo wins Brier. But every NMF-augmented model beats its baseline. The style factors add real predictive value across the board.
+
+### Looking at the Deltas
+
+```
+================================================================
+ELO MODELS: IMPACT OF NMF STYLE FACTORS
+================================================================
+ELO Overall:
+  Baseline: 67.17% accuracy, 0.2046 Brier
+
+  NMF %     Accuracy      Δ Acc     Brier       Δ Brier
+  --------------------------------------------------------
+  Baseline  67.17%        0.00%     0.2046      0.0000
+  5%        67.55% ↑      0.38%     0.2031 ↓    0.0015
+  10%       67.80% ↑      0.63%     0.2017 ↓    0.0029
+  25%       68.53% ↑      1.37%     0.1975 ↓    0.0071
+  50%       69.55% ↑      2.38%     0.1909 ↓    0.0137
+  75%       70.56% ↑      3.40%     0.1849 ↓    0.0197
+  100%      71.62% ↑      4.45%     0.1793 ↓    0.0252
+
+ELO Surface:
+  Baseline: 68.71% accuracy, 0.2023 Brier
+
+  NMF %     Accuracy      Δ Acc     Brier       Δ Brier
+  --------------------------------------------------------
+  Baseline  68.71%        0.00%     0.2023      0.0000
+  5%        68.93% ↑      0.22%     0.2008 ↓    0.0014
+  10%       69.11% ↑      0.40%     0.1994 ↓    0.0028
+  25%       69.62% ↑      0.91%     0.1953 ↓    0.0069
+  50%       70.77% ↑      2.06%     0.1890 ↓    0.0133
+  75%       71.80% ↑      3.09%     0.1831 ↓    0.0192
+  100%      72.77% ↑      4.06%     0.1777 ↓    0.0245
+
+================================================================
+GLICKO-2 MODELS: IMPACT OF NMF STYLE FACTORS
+================================================================
+Glicko-2 Overall:
+  Baseline: 72.24% accuracy, 0.2128 Brier
+
+  NMF %     Accuracy      Δ Acc     Brier       Δ Brier
+  --------------------------------------------------------
+  Baseline  72.24%        0.00%     0.2128      0.0000
+  5%        72.82% ↑      0.57%     0.2111 ↓    0.0017
+  10%       73.55% ↑      1.30%     0.2093 ↓    0.0034
+  25%       75.53% ↑      3.28%     0.2043 ↓    0.0084
+  50%       78.01% ↑      5.76%     0.1965 ↓    0.0163
+  75%       79.81% ↑      7.57%     0.1893 ↓    0.0235
+  100%      81.04% ↑      8.80%     0.1826 ↓    0.0302
+
+Glicko-2 Surface:
+  Baseline: 74.75% accuracy, 0.2138 Brier
+
+  NMF %     Accuracy      Δ Acc     Brier       Δ Brier
+  --------------------------------------------------------
+  Baseline  74.75%        0.00%     0.2138      0.0000
+  5%        75.34% ↑      0.59%     0.2121 ↓    0.0018
+  10%       75.89% ↑      1.14%     0.2103 ↓    0.0035
+  25%       77.93% ↑      3.18%     0.2053 ↓    0.0085
+  50%       80.47% ↑      5.72%     0.1974 ↓    0.0165
+  75%       82.10% ↑      7.35%     0.1900 ↓    0.0238
+  100%      83.08% ↑      8.33%     0.1833 ↓    0.0305
+
+Differences are all significant for accuracy and Brier (CI of ~0.004 for Brier)
+```
+
+Glicko-2 Surface gains the most: **+8.33% accuracy** and **-0.0305 Brier** at 100% NMF influence. Even 5% NMF influence helps, providing small but measurable gains across all four model variants.
+
+### Combined Comparison
+
+![All NMF models comparison](images/nmf_total_influence_plot.png)
+
+Here we can see all four model families on one chart. NMF helps everyone, but the gaps between families persist. Glicko-2 variants stay above Elo variants throughout; surface-specific stays above overall throughout. The lines never cross in problematic ways, which is good, and tells us that model hierarchy is stable regardless of NMF influence level.
+
+At 100% NMF style influence:
+
+| Model Family | Accuracy | Brier |
+|--------------|----------|-------|
+| ELO Overall | 71.62% | 0.1793 |
+| ELO Surface | 72.77% | 0.1777 |
+| Glicko-2 Overall | 81.04% | 0.1826 |
+| Glicko-2 Surface | 83.08% | 0.1833 |
+
+## NMF Model Conclusions
+
+1. **NMF style factors provide significant, consistent improvement:** 4-8% accuracy gains and 0.02-0.03 Brier improvement across all model families.
+
+2. **100% NMF influence is optimal:** No evidence of overfitting; linear improvement continues to maximum influence.
+
+3. **The accuracy-calibration tradeoff persists:** Glicko-2 + NMF wins accuracy (83.08%), Elo + NMF wins Brier (0.1777).
+
+4. **Style factors capture real signal despite being uninterpretable:** Player clusters don't map cleanly to human-labeled styles, but the predictive value is clear.
+
+5. **High overlap between Elo and Glicko-2 style factors (r=0.82):** Validates that NMF is extracting genuine patterns instead of artifacts of the rating system.
+
+---
+
+## Style Factor Space Plots {#style-factor-space-plots}
+
+These scatter plots show players positioned in style factor space, colored by their dominant factor. I include them for completeness, but as noted above, no clear interpretable patterns emerge.
+
+### Elo Style Factor Space
+
+![Elo style factor space: factor 1 vs 2, factor 1 vs 3](images/elo_sf_1v2.png)
+
+Factor 2 players mostly only distinct in factor 2, standard everywhere else... lot of very good servers there.
+
+![Elo style factor space: factor 2 vs 3, factor 3 vs 4](images/elo_sf_2v3.png)
+
+Factor 1 players tend to be close to the mean in all style factors. So maybe good generalists? Don't rely too heavily on any one aspect of their game?
+
+![Elo style factor space: factor 4 vs 5, factor 1 vs 5](images/elo_sf_4v5.png)
+
+### Glicko-2 Style Factor Space
+
+![Glicko style factor space: factor 1 vs 2, factor 1 vs 3](images/glicko_sf_1v2.png)
+
+![Glicko style factor space: factor 2 vs 3, factor 3 vs 4](images/glicko_sf_2v3.png)
+
+![Glicko style factor space: factor 4 vs 5, factor 1 vs 5](images/glicko_sf_4v5.png)

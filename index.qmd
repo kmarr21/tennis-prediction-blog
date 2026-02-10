@@ -1,0 +1,32 @@
+---
+title: "Beyond Tennis Elo"
+subtitle: "Multi-Model ATP Match Prediction with Latent Style Analysis and Graph Networks"
+author: "Kiersten Marr"
+---
+
+## Project Overview
+
+Traditional tennis prediction relies on head-to-head records and ranking points, which,  while being approaches that capture overall strength, tend miss what tennis observers intuitively understand: the impact of **playstyle patterns, tactical mismatches, and surface-specific skill profiles**.
+
+This project systematically compares traditional rating systems (Elo, H2H, etc.) with modern machine learning approaches, introducing **NMF-derived style factors** and a **Graph Attention Network architecture** to capture matchup-specific dynamics that raw ratings might miss.
+
+> **Key Finding:** No single "best" model exists. **Glicko-2 + NMF** achieves the highest accuracy (81%), while **GAT** achieves the best calibration (0.173 Brier). Different models excel at different tasks.
+
+---
+
+## Quick Stats
+
+| Metric | Value |
+|--------|-------|
+| Matches analyzed | ~249,000 |
+| Players | ~66,000 |
+| Time span | 2000–2024 |
+| Models compared | 10 |
+| Best accuracy | 81.2% (Glicko-2 Surface + NMF) |
+| Best calibration | 0.173 Brier (GAT h64) |
+
+---
+
+## Code & Resources
+
+- **GitHub Repository**: [github.com/kmarr21/ATPTennisPrediction](https://github.com/kmarr21/ATPTennisPrediction)

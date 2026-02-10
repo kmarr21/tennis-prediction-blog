@@ -1,0 +1,57 @@
+---
+title: "Introduction"
+---
+
+## The Prediction Problem in Tennis
+
+Traditional tennis prediction relies on head-to-head (H2H) records and ranking points: both official rankings and systems like Elo adapted from chess. These approaches capture win/loss records, historical H2H, current rankings, and sometimes basic match stats.
+
+But they miss what tennis observers intuitively understand: **playstyle patterns, tactical mismatches, recent form shifts, and surface-specific skill profiles**.
+
+Here's a concrete example: Ben Shelton versus Jaume Munar on clay in Rome. A ranking-based model sees world #12 versus #64 as an easy Shelton win. But anyone watching tennis knows Shelton is a serve-reliant hardcourt player who has historically struggled on clay, especially against quick returners with high rally tolerance.
+
+The question driving this project: **can we capture these kinds of insights from data rather than relying on the trained eye?**
+
+## Current State of the Art
+
+Leading prediction services like TennisAbstract, FiveThirtyEight, and betting markets achieve around 75% accuracy and 0.17–0.21 Brier scores. These are often described as "Elo-based" but the details are proprietary.
+
+The first attempt at a tennis GNN — Clegg and Cartlidge in 2025 — used a MagNet architecture with surface-specific player networks. It achieved only 62% accuracy, actually worse than their Elo baseline at 65%. Why did the GNN underperform? I theorize it was because it operated solely on win/loss graph structure with no playstyle features or no momentum signals, which is where I think a graph-type architecture could really show its worth.
+
+## Gaps Addressed
+
+Three primary gaps motivated this work:
+
+1. **No systematic comparison exists** between traditional ratings and graph-based approaches.
+2. **Playstyle factors and stylistic feature engineering remain unexplored** in this context.
+3. **No one has adapted Glicko-2 to tennis** despite Elo being standard (which surprised me given it's another chess-derived ranking system!)
+
+Glicko-2 adds uncertainty estimation: it knows when a rating is reliable versus uncertain. That seemed potentially valuable for tennis, where players have varying match frequencies and surface specializations.
+
+## Approach and Hypotheses
+
+In this project I compare four model families: traditional ratings like Elo and Glicko-2, surface-specific variants of each, NMF-derived style factor augmentations (NMF = Non-negative Matrix Factorization), and a GAT-inspired attention network with rich temporal features.
+
+Three hypotheses guide the work:
+
+- **H1: Surface matters.** Surface-aware ratings should outperform overall ratings by capturing court-specific skill profiles.
+- **H2: Style additions will add signal.** Latent style factors and match stat differentials should capture matchup-specific information that raw ratings miss.
+- **H3: Attentional models may complement traditional approaches** by learning complex feature interactions. I hesitate to guess that they'll outperform Elo but I do think I can do better than that 62% mark!
+
+I also wanted to capture form without point-by-point data via using rolling statistics across 4-week, 8-week, and 52-week windows to detect improving or declining performance, plus deltas between players for all important match stats to evaluate differences in particular aspects of their games.
+
+And the meta-hypothesis, which turned out to be correct: **there may be no single "best" model.** Different models may excel at different tasks and for different use cases (comparing raw accuracy versus calibration for something like being the odds setter).
+
+::: {.callout-note}
+## A note on "GAT-inspired"
+My model uses the cross-attention mechanisms and layer structures from Graph Attention Networks, but it's not exactly the GATConv implementation from PyTorch Geometric. It's adapted for the tennis matchup prediction setting with rich features rather than pure graph structure. Instead of "node attends to neighbor nodes," I have "P1's serve attends to P2's return"; which is basically the same mathematical machinery but a slightly different application.
+:::
+
+## Did the Hypotheses Hold Up?
+
+In short: mostly.
+
+- **H1 (Surface): Yes.** Surface-specific models help (dramatically for Glicko-2).
+- **H2 (Style): Yes.** NMF-derived style factors improved every single model on both accuracy and calibration.
+- **H3 (Attention): Partially.** The GAT complements but doesn't dominate. It wins calibration but not accuracy.
+- **Meta-hypothesis: Confirmed.** The best accuracy model (Glicko-2 Surface + NMF at 81.2%) is not the best calibration model (GAT at 0.173 Brier). This tradeoff turned out to be one of the most interesting findings of the project, even if an expected one.

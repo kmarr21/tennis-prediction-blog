@@ -1,0 +1,167 @@
+---
+title: "GAT Models"
+---
+
+Now we move to the deep learning approach: a Graph Attention Network-inspired architecture using PyTorch and more granular match statistics.
+
+## Architecture Reminder
+
+As a reminder from the Methods section, here's how the GAT operates:
+
+![GAT architecture flow](images/GAT_flow.png){width=100%}
+
+The model takes 270 features per player, including serve stats, return stats, break point stats, ratings, style factors, and form indicators. These flow through six parallel encoders:
+
+- **3 Siamese encoder pairs** (Serve, Return, Break Points) —> same weights for P1 and P2
+- **1 Style encoder** —> processes NMF style factors
+- **2 Regular encoders** (Rating, Form) —> no cross-attention needed
+
+The matchup-specific modules use cross-attention to model P1's serve against P2's return (and vice versa). Everything concatenates and flows through a fusion MLP to output P(P1 wins). Training uses BCE loss with AdamW optimizer.
+
+**Key clarifications:**
+
+- **Siamese:** Same weights for P1 and P2, which forces the model to learn position-independent representations
+- **Cross-Attn:** Models serve vs. return matchup dynamics with 2-4 attention heads
+- **Concat:** Just stacking (no learning at this step)
+- **MLP:** Learns cross-module interactions
+
+## Data Splits
+
+![GAT train/validation/test split by tournament](images/GAT_split.png)
+
+The temporal split prevents any data leakage:
+
+- **Training:** 2008-2015
+- **Validation:** 2016-2018
+- **Test:** 2019-2024
+
+The grey cells for Wimbledon 2020 and Shanghai 2020-2021 represent COVID cancellations. The test set covers the most recent five years of tennis, which is sort of the real benchmark for whether this model would work in practice.
+
+## Hyperparameter Search Results
+
+I ran a grid search over hidden dimensions (64, 96, 128), attention heads (2, 4), dropout (0.15, 0.20, 0.30), and learning rate (0.001, 0.0005).
+
+![Top GAT configurations](images/top_GATs_table.png)
+
+```
+Rank  Config           h    n   d    lr     Params   Accuracy  Brier   AUC     Epochs
+────────────────────────────────────────────────────────────────────────────────────────
+1     h128_n4_d30     128   4  0.3  0.001   400000   74.77%   0.1789  0.8156    53
+2     h64_n2_d20       64   2  0.2  0.001   100000   74.68%   0.1759  0.8168    44
+3     h64_n4_d20       64   4  0.2  0.001   100000   74.63%   0.1795  0.8180    39
+4     h64_n2_d30       64   2  0.3  0.001   100000   74.51%   0.1826  0.8149    43
+5     h64_n2_d15       64   2  0.15 0.001   100000   74.50%   0.1828  0.8154    43
+...
+```
+
+The key finding: **best accuracy and best Brier are achieved by different configurations** (which is exactly the tradeoff we've been tracking!).
+
+- **Best accuracy:** h128_n4_d30 (74.77%) —> larger model, 400k parameters
+- **Best Brier:** h64_n2_d20 (0.1759) —> smaller model, 100k parameters
+
+All top 10 configs cluster tightly around 74-75% accuracy, 0.18 Brier, 0.81-0.82 AUC. This suggests the architecture is robust across hyperparameter choices. The models are learning something real, not just overfitting to a lucky configuration.
+
+## Training Curves
+
+![GAT training curves for top 4 configurations](images/GAT_training_curves.png)
+
+The curves show stable training, which is good; as loss decreases, accuracy and AUC increase. All four top configurations converge to similar validation performance, reinforcing that the architecture is robust.
+
+Notice how much smoother AUC is compared to accuracy. Accuracy jumps around because a tiny probability shift across 50% flips the prediction. AUC only cares about ranking, so it's more stable. This is why I use AUC for early stopping: because it gives a cleaner signal for when to stop training.
+
+The models stop around epoch 40-50, right as validation performance plateaus.
+
+## Accuracy vs. Calibration Rankings
+
+![GAT configurations: accuracy rankings. Top accuracy model highlighted.](images/GAT_configs_acc.png)
+
+![GAT configurations: Brier rankings. Top accuracy model highlighted.](images/GAT_configs_brier.png)
+
+This helps visualize the accuracy-calibration tradeoff. The rankings flip between the two charts:
+
+- h128_n4_d30: #1 in accuracy (74.77%), but #4 in Brier (0.1789)
+- h64_n2_d20: #2 in accuracy (74.68%), but #1 in Brier (0.1759)
+
+Larger models make more confident predictions, which boosts accuracy when right but hurts calibration when wrong. That said, all configs are tightly clustered and well below the 0.25 random baseline. This means that every configuration learned something meaningful.
+
+I selected **both** top performers for the final model comparison: the best-accuracy model (h128_n4_d30) and the best-Brier model (h64_n2_d20).
+
+## Performance by Surface and Tournament Type
+
+![GAT accuracy by surface and tournament type](images/acc_GAT_surf_tt.png)
+
+![GAT Brier by surface and tournament type](images/brier_GAT_surf_tt.png)
+
+The surface differences are striking:
+
+| Surface | Accuracy | Brier | N |
+|---------|----------|-------|---|
+| Grass | 80.6% | 0.1347 | 1,190 |
+| Hard | 74.6% | 0.1786 | 5,542 |
+| Clay | 72.7% | 0.1977 | 2,890 |
+
+**Grass is dramatically easier to predict.** This makes tennis sense: grass is serve-dominant, points are shorter, and the better server usually wins. Also, the grass season is short! There are few players who play well on grass and they reliably succeed. There is overall less room for upsets.
+
+**Clay is the hardest.** Clay rewards grinding, long rallies, and physical endurance. Because it's NOT serve-dominant, it's prone to upsets and strange results. The 0.1977 Brier is approaching baseline territory.
+
+Tournament format also matters:
+
+| Format | Accuracy | Brier | N |
+|--------|----------|-------|---|
+| Grand Slam (Bo5) | 75.1% | 0.1746 | 5,259 |
+| Masters (Bo3) | 74.3% | 0.1841 | 4,363 |
+
+Best-of-5 Grand Slams outperform Best-of-3 Masters on both metrics. Longer matches reduce variance since the better player has more time to come back even if down, and typically has better stamina.
+
+One caveat: grass has the smallest sample, so the excellent results might partially reflect a more predictable player pool rather than the surface itself.
+
+## Hyperparameter Impact Analysis
+
+### Impact on Accuracy
+
+![Hyperparameter impact on accuracy](images/hyp_impact_on_acc.png)
+
+Averaging across all configs using each setting:
+
+- **Hidden dimension has the biggest impact:** h64 beats h128 by 0.42% on average. Smaller models generalize better.
+- **More dropout helps:** d30 (74.64%) outperforms d20 (74.19%). Aggressive regularization prevents overfitting.
+- **Learning rate:** Faster 0.001 slightly outperforms 0.0005.
+- **Attention heads barely matter:** n2 vs n4 differs by just 0.1%. Two heads are sufficient for modeling matchup dynamics.
+
+Interestingly, the best single model uses h128 + d30. So while smaller hidden dims win on average, the right combination of larger hidden dim with strong dropout could still be optimal in certain circumstances.
+
+### Impact on Brier Score
+
+![Hyperparameter impact on Brier](images/hyp_impact_on_brier.png)
+
+Calibration is remarkably stable across all hyperparameters. The entire range is just 0.0026 (0.1803 to 0.1829).
+
+- **h64 wins again:** Best Brier at 0.1803. Smaller models both predict and calibrate better on average.
+- **Attention heads are literally identical:** n2 and n4 both hit 0.1810. Head count has zero impact on calibration.
+- **Slower learning rate slightly better for Brier:** 0.0005 (0.1807) edges out 0.001 (0.1811). Slower training produces more conservative, better-calibrated probabilities.
+
+My overall pracitcal takeaway here is thatcalibration is robust. I can choose hyperparameters for accuracy without worrying about destroying calibration.
+
+## Model Complexity vs. Performance
+
+![Accuracy vs model complexity and accuracy-Brier tradeoff](images/GAT_hyp_tradeoffs.png)
+
+These plots reveal that **smaller models dominate the sweet spot:**
+
+- The h64 models (100k parameters) cluster *more* in the top-left (for left graph) and top-right (for right graph) corner where accuracy and Brier are good
+- The h128 models (400k parameters) are scattered all over
+- The h96 models are the worst of all worlds (poor accuracy AND poor calibration)
+
+**h64_n2_d20 is arguably the best overall model:** 74.68% accuracy, best Brier at 0.1759, and uses just 100k parameters. The accuracy champion h128_n4_d30 beats it by only 0.1% but requires 4x the parameters and has worse calibration.
+
+## GAT Model Conclusions
+
+1. **The accuracy-calibration tradeoff is real and consistent:** Best accuracy (h128_n4_d30: 74.77%) ≠ Best Brier (h64_n2_d20: 0.1759). Larger models make more confident predictions which means they're better when right, but worse when wrong.
+
+2. **Smaller models hit the sweet spot:** H64 configs achieve nearly identical accuracy to h128, with better calibration and 4x fewer parameters. 400k parameters only buys ~0.1% accuracy over 100k parameters.
+
+3. **Architecture is robust across parameter choices:** All top 10 configs cluster within 1.3% accuracy and 0.007 Brier. Attention heads barely matter (n2≈n4); hidden dimension and dropout matter more.
+
+4. **Surface affects prediction more than architecture:** Grass: 80.6% accuracy, 0.1347 Brier. Clay: 72.7% accuracy, 0.1977 Brier. This 8% gap dwarfs any hyperparameter difference.
+
+5. **The GAT learns meaningful, generalizable patterns:** Stable training with proper early stopping. Bo5 more predictable than Bo3 (as expected). All surfaces and formats beat random baselines by a wide margin.

@@ -1,0 +1,392 @@
+---
+title: "Final Model Comparison"
+---
+
+Now we bring everything together: comparing all 10 models across 2,762 common matches where every model made predictions.
+
+## Prediction Coverage
+
+![Prediction coverage across tournaments](images/pred_coverage.png)
+
+The cross-model comparison uses 2019-2024 tournaments where all models made predictions (the green "ALL" columns). Some additional tournaments only have GAT predictions since they fall outside the base models' evaluation window. Similarly, some tournaments were only predicted on by the base and NMF models; these were in the GAT's training or validation sets, so they aren't compared directly here.
+
+The 10 models break into three groups:
+
+- **4 Base models:** Elo Overall, Elo Surface, Glicko-2 Overall, Glicko-2 Surface
+- **4 NMF-augmented models:** Each base model + 100% NMF style factor influence
+- **2 GAT configurations:** Best accuracy (h128_n4_d30) and best calibration (h64_n2_d20)
+
+## Overall Performance
+
+![Final model comparison: accuracy and Brier](images/final_model_compare.png)
+
+The headline finding: **Glicko-2 Surface + NMF wins accuracy at 81.17%, but GAT wins calibration at 0.1729 Brier.**
+
+NMF style factors help every base model: all four +NMF variants improve on both accuracy and Brier. The base models without NMF have poor calibration, clustering around 0.21; NMF cuts that to ~0.18-0.19.
+
+GAT lands mid-pack on accuracy but is the clear calibration winner, which again shows the accuracy-calibration tradeoff. Interestingly, Elo + NMF actually calibrates better than Glicko-2 + NMF despite being 9% less accurate. Elo's conservative predictions don't get punished as hard when wrong.
+
+## Statistical Significance Testing
+
+To verify these differences aren't just noise, I ran paired significance tests (McNemar's test for accuracy, paired t-test for Brier) on the same 2,762 matches.
+
+```
+Best model per family (by accuracy):
+  Base: Glicko-2 Surface (77.08%)
+  NMF:  Glicko-2 Surface + NMF (81.17%)
+  GAT:  GAT (Best Acc) (76.03%)
+
+KEY PAIRWISE COMPARISONS
+--------------------------------------------------------------------------------
+Comparison                           Acc Δ     p-val      Brier Δ    p-val
+--------------------------------------------------------------------------------
+ELO → ELO Surface                   +1.81%    0.0247*    +0.0022    0.2987
+Glicko-2 → Glicko-2 Surface         +2.68%    0.0000***  +0.0004    0.1849
+ELO Surface → ELO Surface + NMF     +4.82%    0.0000***  +0.0257    0.0000***
+Glicko-2 Surface → Glicko-2 S + NMF +4.09%    0.0000***  +0.0239    0.0000***
+Best Base → Best NMF                +4.09%    0.0000***  +0.0239    0.0000***
+Best Base → Best GAT                -1.05%    0.2008     +0.0364    0.0000***
+Best NMF → Best GAT                 -5.14%    0.0000***  +0.0124    0.0029**
+--------------------------------------------------------------------------------
+Interpretation:
+  Acc Δ: Positive = second model has HIGHER accuracy (better)
+  Brier Δ: Positive = second model has LOWER Brier (better)
+  Significance: * p<0.05, ** p<0.01, *** p<0.001
+```
+
+**Key findings:**
+
+- **NMF improvements are highly significant:** Both accuracy (+4-5%) and Brier (+0.02) improvements have p<0.001 for all base model comparisons. Style factors genuinely help.
+
+- **Surface adjustments help accuracy but not Brier:** Elo→Elo Surface and Glicko-2→Glicko-2 Surface show significant accuracy gains (p<0.05) but non-significant Brier changes (p=0.19-0.30).
+
+- **GAT vs Best Base (Glicko-2 Surface):** Brier win IS significant (p<0.001), but accuracy loss is NOT significant (p=0.2). GAT's -1.05% accuracy disadvantage could be noise.
+
+- **GAT vs Best NMF:** Both differences ARE significant. GAT loses 5.14% accuracy (p<0.001) but wins 0.0124 Brier (p<0.01). The tradeoff is real.
+
+**Bottom line:** NMF is a clear win on both metrics. GAT is a clear win for calibration but sacrifices accuracy against NMF models.
+
+## Performance by Surface
+
+![Model accuracy by surface](images/model_acc_by_surf.png)
+
+Glicko-2 variants win on every surface, but which variant depends on the surface:
+
+| Surface | Winner | Accuracy |
+|---------|--------|----------|
+| Hard | Glicko-2 Surface + NMF | 79.9% |
+| Clay | Glicko-2 Surface + NMF | 82.8% |
+| Grass | Glicko-2 Surface | 83.8% |
+
+**Interesting finding:** NMF actually hurts slightly on grass. Glicko-2 Surface alone beats Glicko-2 Surface + NMF by 0.7%. Grass has a smaller sample and shorter rallies where style matchups *might* matter less; serve dominates. NMF's style factors may add noise rather than signal on grass. Of course, this is all conjecture and would require more investigation.
+
+GAT performs relatively better on grass, climbing to 3rd/4th place compared to mid-pack on hard and clay. The simpler, serve-dominant dynamics may align better with GAT's learned patterns.
+
+## Performance by Tournament Type
+
+![Model accuracy by tournament type](images/model_acc_by_tournament.png)
+
+Glicko-2 Surface + NMF wins both formats, but model rankings shift considerably between Grand Slams and Masters:
+
+| Format | Glicko-2 Surface + NMF | GAT (Best Acc) |
+|--------|------------------------|----------------|
+| Grand Slam (Bo5) | 80.6% | 78.6% |
+| Masters (Bo3) | 82.4% | 70.2% |
+
+GAT drops about 8 percentage points from Grand Slams to Masters. This means Bo3 variance hurts the neural network more than traditional ratings.
+
+**The big story:** NMF helps *way* more at Masters. Tt adds 11-12% accuracy to Glicko-2 models at Masters versus less than 1% at Grand Slams. This suggests style matchups matter more in Bo3 where one bad set can cost you the match. In Bo5, the better player has time to figure it out.
+
+## Performance Over Time
+
+![Model accuracy by year](images/model_acc_by_year.png)
+
+All models get worse from 2019 to 2024. This could mean that tennis is simply be harder to predict now with more parity on tour, or it could also represent what tennis watchers empiricially know, which is that we're in a bit of a transition era in men's singles right now.
+
+GAT with best accuracy degrades the most, dropping about 6 percentage points and falling from 3rd to 6th place. The model was trained through 2015, and the patterns don't transfer as well five years later. Walk-forward validation could resolve this in future work.
+
+Elo models are most stable. They continuously update with new matches, while GAT's weights are frozen. The NMF advantage also shrinks over time, which is curious. 
+
+## The Accuracy-Calibration Tradeoff
+
+![Accuracy vs Brier tradeoff](images/final_model_acc_vs_brier.png)
+
+This plot shows the accuracy-calibration tradeoff for all 10 models. The top-right is ideal.
+
+**NMF is a universal improvement** —> every green dot (NMF model) is up and to the right of its corresponding blue dot (base model).
+
+**GAT owns calibration** —> (it's the furthest right) but Glicko-2 + NMF models beat it on accuracy by about 5%.
+
+No single model wins both metrics. There's a clear Pareto frontier from Glicko-2 Surface + NMF (best accuracy) to GAT (best calibration). Everything else is strictly worse on at least one dimension.
+
+## Early vs. Late Rounds
+
+![Performance in early vs late rounds](images/final_model_early_vs_late.png)
+
+Late rounds are much easier to predict as expected. By quarterfinals, weaker players are often eliminated and remaining matchups are between well-documented players. More data tends to mean better predictive power.
+
+Glicko-2 + NMF models explode in late rounds: **96% accuracy, Brier around 0.11.** When both players have deep match histories, ratings and style factors really shine.
+
+GAT barely improves: tt gains only 3% accuracy in late rounds versus 15% for Glicko-2 + NMF. GAT uses fixed features from the database rather than dynamically accumulating information; it doesn't "know" that late-round players have more reliable stats.
+
+*Important caveat: only 106 late-round matches, so these numbers are noisier than early-round results.*
+
+## Upset Analysis
+
+Another way to evaluate the effectiveness of a model in sports predictions is to look at how they handle "upsets" i.e. when a player or team that wasn't expected to win, wins. Of course, there are different levels of upsets. A player ranked 15 beating a player ranked 4 is not nearly as shocking as a player ranked 252 beating a player ranked 15.
+
+### Defining "Upset" and "Upset Magnitude"
+
+I use the **rankings_joint model** as my ground truth for who "should" win (i.e., who the favorite is). An upset is when the favorite loses.
+
+**Formally:**
+
+Let p = rankings_joint predicted probability that P1 wins
+
+- If p > 0.5: P1 is the favorite
+- If p < 0.5: P2 is the favorite
+
+**Upset occurs when:**
+
+- P1 is favorite (p > 0.5) AND P2 wins (actual_winner == 2)
+- OR P2 is favorite (p < 0.5) AND P1 wins (actual_winner == 1)
+
+**Upset magnitude** measures how surprising the upset was. Bigger upsets happen when a heavy favorite loses:
+
+$$\text{magnitude} = |p - 0.5|$$
+
+Where p is the rankings model's predicted probability for P1.
+
+This gives us the distance from a coin flip:
+
+- If p = 0.55 or p = 0.45, magnitude = 0.05 (close match)
+- If p = 0.80 or p = 0.20, magnitude = 0.30 (heavy favorite)
+
+A 55% favorite losing is barely an upset (magnitude 0.05), but a 90% favorite losing is a huge upset (magnitude 0.40).
+
+### Upset vs Non-Upset Performance
+
+![Upset vs non-upset performance](images/final_model_upsets.png)
+
+Unsurprisingly, all models are much better at predicting non-upsets (green bars are way longer than red bars).
+
+But here's what's interesting: **Glicko-2 + NMF models are the only ones that beat random on BOTH accuracy and Brier for upset matches.** GAT also does decent on upset accuracy (2nd and 4th place), but its Brier on upsets is worse than random.
+
+Most models have upset Brier above 0.25, meaning they're confidently predicting the favorite and getting burned. By definition, upsets are when the favorite loses: if a model predicts 75% for the favorite and they lose, the Brier penalty is (0.75 - 0)² = 0.56.
+
+### Upset Accuracy by Magnitude
+
+![Upset accuracy by magnitude](images/upset_acc_mag.png)
+
+As expected, all models get worse as upsets get bigger. Predicting a 55% favorite to lose is easier than predicting a 90% favorite to lose.
+
+But the rate of decline is dramatically different:
+
+- **Elo models collapse** to near-zero for large and huge upsets
+- **Glicko-2 + NMF degrades most gracefully** (still catch about 1 in 5 huge upsets)
+- **GAT actually holds up well** on the biggest upsets. Its style-based features can flag mismatches that rankings completely miss
+
+The pattern is clear: if you care about catching upsets, you need either NMF style factors or the GAT's deeper feature set; basically, something that can detect stylistic influences.
+
+## Summary Tables
+
+### Accuracy Summary
+
+![Accuracy summary across all dimensions](images/final_model_acc_table_1.png)
+
+**Glicko-2 Surface + NMF takes the top spot in every single category except grass** (where it loses by just 0.7% to Glicko-2 Surface).
+
+The standout numbers:
+
+- **97.2% accuracy in late rounds**
+- **59.4% on upsets**. Which means it predicts more than half of upsets correctly, which is fantastic
+
+GAT is consistently competitive at 75-80% but never wins a category. It's a solid all-rounder but not the specialist that Glicko-2 + NMF is.
+
+The gap between Elo models (64-71%) and Glicko-2 + NMF models (77-97%) is massive, which means the rating system choice matters enormously for accuracy.
+
+### Brier Summary
+
+![Brier summary across all dimensions](images/final_model_brier_table_1.png)
+
+The story completely flips for calibration. **GAT (Best Cal) wins 5 out of 9 categories:** overall, early rounds, hard court, grass, and Bo5.
+
+Glicko-2 Surface + NMF, which dominated accuracy, only wins 2 Brier categories, Bo3 and upsets, where the high-variance situations where its confident predictions pay off.
+
+Interestingly, **Elo Surface + NMF wins late rounds and clay**. Its conservative predictions calibrate well when there's lots of data.
+
+GAT's grass Brier of 0.1442 is exceptional. Combined with 80% accuracy on grass from earlier, grass is where GAT really shines.
+
+## Analysis by Ranking Difference
+
+### By Ranking Position
+
+![Accuracy and Brier by ranking position difference](images/pred_rank_diff.png)
+
+I bucketed matches by ranking position difference to see how models handle "easy" versus "hard" matchups.
+
+**Elo models are almost entirely dependent on ranking gap**. They start at 55% for close matches and climb to 73% for very large gaps.
+
+**Glicko-2 + NMF models are remarkably flat**. They're at 85%+ even for very close matches where rankings don't help much. This suggests they're gleaning something about style or matchup beyond ranking.
+
+On Brier, GAT shows the steepest improvement: it calibrates super well as matches become more predictable, dropping from 0.19 to 0.16.
+
+Notice base Elo actually starts *worse* than random (0.25) for close matches, which suggests it's pretty much guessing when rankings are similar.
+
+![Accuracy by ranking position difference](images/rank_position_table_acc.png)
+
+![Brier by ranking position difference](images/rank_position_table_brier.png)
+
+For close matches (1-10 ranking difference), Glicko-2 Surface + NMF hits **86.3%**, which is remarkable when rankings provide almost no signal. But GAT (Best Cal) dominates calibration for larger gaps, dropping to **0.1559** for 100+ differences.
+
+### By Ranking Points
+
+![Ranking points distributions](images/rank_pts_distribs.png)
+
+That said, ranking position isn't the whole story in tennis. The difference between #1 and #10 could be 5,000 points, while #90 to #100 might be 50 points. Points are heavily right-skewed, with most players clustered at low values but a long tail of elite players.
+
+![Accuracy and Brier by ranking points difference](images/rank_pts_DIFF_accbrier.png)
+
+Using ranking points instead of position makes the patterns even more pronounced. The lines spread out more on the left and converge more on the right.
+
+Here, **GAT stands out for stability**. It's the flattest line on accuracy and starts with the best Brier for competitive matches. This confirms GAT doesn't rely on ranking information the way other models do; it's using playing style features that exist regardless of points gap.
+
+For lopsided matches (3500+ point gap), Glicko-2 + NMF hits **93% accuracy** and everyone's Brier drops below 0.15. I.e., when there's a huge gap, all models agree and are confident.
+
+![Accuracy by ranking points difference](images/rank_points_table_acc.png)
+
+![Brier by ranking points difference](images/rank_points_table_brier.png)
+
+The Brier winners flip across the table: **GAT for close matches, NMF models for lopsided matches**, which confirms they have complementary strengths.
+
+## Calibration Analysis
+
+### Does the Best "Performing" Model Mean the Best Model?
+
+Here's where the rub is, particularly in sports, where predictions are used for varying purposes. You could just want to know in binary fashion "who won." In this case, **accuracy** is perfect!
+
+But usually, the prediction probabilities that we're ascribing to each player *matter*, which is why **Brier** matters. And this comes into relevance for sports betting applications as well.
+
+To understand *how* probabilities are wrong (not just that they're wrong), we can look at a **reliability diagram**.
+
+### Understanding Reliability Diagrams
+
+A reliability diagram compares the observed rate of forecasts with the forecast probability. The closer the model's lines are to the diagonal black line that goes from [0,0] to [1,1], the more reliable the forecasts are.
+
+- If forecast lines are **above** the black line → the model is **underconfident**
+- If forecast lines are **below** the black line → the model is **overconfident**
+- If on the black line → the model "knows what it knows"
+
+**The math:**
+
+For each probability bin k:
+
+$$\text{Observed}_k = \frac{\text{\# favorites won in bin } k}{\text{\# matches in bin } k}$$
+
+$$\text{Forecast}_k = \text{bin midpoint (e.g., 0.675 for the 65-70% bin)}$$
+
+**Perfect calibration:** Observed_k = Forecast_k for all bins
+
+For each bin, you compare the average predicted probability (x-axis) to the actual win rate (y-axis). Perfect calibration = diagonal line.
+
+This matters for market odds: an overconfident model will lose you money on favorites; an underconfident model leaves value on the table.
+
+### Calibration Table
+
+![Calibration table showing observed win rates by probability bin](images/calibration_table.png)
+
+![Sample sizes for calibration bins](images/calibration_sample_size.png)
+
+This table shows observed win rates per probability bin. Ideally, the 70-79% bin should have ~75% wins, 80-89% should have ~85%, and so on.
+
+**Elo and Elo Surface are remarkably well-calibrated**, by which I mean their numbers track the ideal almost perfectly across all bins. GAT models are also pretty well-calibrated: even when not perfect, they're only a percentage point or two out of range.
+
+**Glicko-2 based models have a problem:** they never make predictions above 80%, which is why those cells are empty. They're too conservative to be confident.
+
+Glicko-2 + NMF models show 100% observed win rate in every high-confidence bin. That sounds great until you realize it means they're **underconfident**. When they say 80%, they should say higher. But look at the sample sizes: adding NMF makes them make *some* higher predictions, but still so few that of course they're getting 100% correct. They're being extremely conservative.
+
+The total calibration score confirms this. **Elo Surface + NMF has the best calibration at 0.0006**, while Glicko-2 Surface + NMF is worst at 0.0539.
+
+### Reliability Diagrams
+
+![Reliability diagram for all models](images/reliability_diagram.png)
+
+This visualizes what the calibration table showed:
+
+- **Glicko models are severely underconfident** —> the line curves way above the diagonal
+- **Elo models track the diagonal almost perfectly** —> their probabilities reflect reality
+- **GAT sits in the middle** —> decent calibration with some wobble, maybe slightly overconfident
+
+So if you're betting or market making or need accurate probabilities, don't trust Glicko-2 + NMF's raw numbers. Elo or GAT are more reliable.
+
+![Reliability diagrams by model family](images/reliability_by_family.png)
+
+Breaking out by model family makes the patterns extra clear:
+
+- **Base models:** Elo (blue) tracks the diagonal well; Glicko-2 (orange) is underconfident and stops early. It never predicts above ~75%
+- **NMF models:** All shoot above the diagonal, especially Glicko-2 + NMF, which is severely underconfident at high probabilities
+- **GAT models:** Best overall calibration, tracking the diagonal closely with only slight overconfidence in the middle range
+
+Here's what's also interesting about GAT's slight overconfidence: it's good at close matches and catching upsets. That means when GAT is confident about a tight or unusual match, it's often right: it's detecting real signal others miss. But this is also because it's so *underconfident* that a slight shift in signal is enough to bump it onto the other side of that 50% threshold and thus change the model's prediction a lot easier. 
+
+### Probability Distributions
+
+![Favorite probability distributions by model](images/fav_prob_distribs.png)
+
+These histograms (of the probability distribution of the favorite by model, i.e. how likely the model thinks their predicted winner is to *actually* win the match) help explain everything we've seen about calibration:
+
+- **Glicko-2 models are extremely conservative** —> they have mean predictions of 0.56-0.59, with most predictions crammed between 50-60%. They almost never say a favorite has more than 70% chance.
+- **Elo models spread more evenly** —> they have means around 0.67-0.71, so they're using the full probability range up to 95%.
+- **GAT models are the most confident** —> they have means of 0.78-0.80, with predictions frequently in the 70-90% range.
+
+This is why Glicko-2 + NMF is "underconfident" on the reliability diagram. It's not that 70% predictions win 100% of the time, it's that it almost never predicts 70% in the first place.
+
+**Elo Surface + NMF and GAT (Best Cal) have the healthiest distributions** since they use the full range and their means (~0.71-0.78) roughly match actual favorite win rates.
+
+## Final Rankings
+
+![Final model rankings across all metrics](images/end_table.png)
+
+When I rank models across all metrics — calibration, resolution, Brier, and accuracy — **Elo Surface + NMF comes out on top with an average rank of 3.25.**
+
+The key insight: Glicko-2 Surface + NMF ranks #1 on accuracy but dead last (#10) on calibration; that's why it falls to 5th overall.
+
+**GAT (Best Cal) ties for 3rd**. It's the only model that ranks top-5 on every single metric, and probably the most balanced performer as a generalist model.
+
+But it's important to call Elo + NMF models the "honest" models. They may not win accuracy, but they know what they know. Their probabilities are trustworthy.
+
+## Conclusions to the Results
+
+### 1. NMF style factors universally improve base models
+
+- Every NMF variant beats its base model on both accuracy AND Brier
+- The improvement is statistically significant (p<0.001) across all comparisons
+- Style factors capture matchup-specific information that single-number ratings miss
+
+### 2. Accuracy and calibration are genuinely different optimization targets
+
+- Glicko-2 Surface + NMF wins accuracy (81.2%) but ranks last on calibration
+- GAT (Best Cal) wins Brier (0.1729) but ranks 5th on accuracy
+- Elo Surface + NMF is potentially the best all-rounder (top calibration with decent accuracy); this does in a way explain why Elo is *still* the base model format for most top-of-the-line tennis prediction models!
+
+### 3. Model strengths depend on context
+
+- **Close matches / upsets** → GAT (uses style features, doesn't rely on rankings)
+- **Lopsided matches / late rounds** → Glicko-2 + NMF (confident when it should be)
+- **Probability-sensitive applications (betting)** → Elo + NMF (most honest probabilities)
+
+### 4. Glicko-2 models are very accurate but chronically underconfident
+
+- They rarely predict above 60%, even for heavy favorites
+- This explains their "upset detection": conservative base predictions are easily flipped
+- Recalibration (e.g., isotonic regression) could fix probabilities while keeping accuracy
+
+### Model Recommendations
+
+| Use Case     | Recommended Model | Why          |
+|--------------|-------------------|--------------|
+| Just want to know who wins | Glicko-2 Surface + NMF | 81% accuracy, don't worry about the probabilities |
+| Betting or need trustworthy probabilities | Elo Surface + NMF | Its numbers actually mean what they say |
+| Overall prediction quality / academic benchmarking | GAT (Best Cal) | Best Brier, best balance across metrics |
+
+The interesting meta-finding: rankings-based models tend to be underconfident, while style-based additions push toward confidence. There's something about incorporating playing patterns that makes models more willing to commit to predictions.
