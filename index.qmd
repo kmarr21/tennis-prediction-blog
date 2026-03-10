@@ -6,7 +6,7 @@ author: "Kiersten Marr"
 
 ## Project Overview
 
-Traditional tennis prediction relies on head-to-head records and ranking points, which,  while being approaches that capture overall strength, tend miss what tennis observers intuitively understand: the impact of **playstyle patterns, tactical mismatches, and surface-specific skill profiles**.
+Traditional tennis prediction relies on head-to-head records and ranking points, which, while being approaches that capture overall strength, tend miss what tennis observers intuitively understand: the impact of **playstyle patterns, tactical mismatches, and surface-specific skill profiles**.
 
 This project systematically compares traditional rating systems (Elo, H2H, etc.) with modern machine learning approaches, introducing **NMF-derived style factors** and a **Graph Attention Network architecture** to capture matchup-specific dynamics that raw ratings might miss.
 

@@ -186,7 +186,7 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<p>This section compares the non-ML base models against each other — establishing baselines before I layer on NMF style factors and the GAT architecture. I don’t do every possible analysis here; the most detailed model comparisons come in the Final Models section. This is about getting an initial read on each family’s strengths and weaknesses.</p>
+<p>This section compares the non-ML base models against each other in order to establish baselines before I layer on NMF style factors and the GAT architecture. I don’t do every possible analysis here; the most detailed model comparisons come in the Final Models section. This is about getting an initial read on each family’s strengths and weaknesses.</p>
 <p>All results are evaluated on 40 tournaments (Grand Slams + Masters, 2008–2024).</p>
 <section id="the-base-model-set" class="level2">
 <h2 class="anchored" data-anchor-id="the-base-model-set">The Base Model Set</h2>
@@ -197,7 +197,7 @@ ul.task-list li input[type="checkbox"] {
 <figcaption>Base model set overview</figcaption>
 </figure>
 </div>
-<p><strong>Elo models</strong> use a dynamic skill rating system to track players and predict winners — the current tennis prediction standard operating procedure. <strong>Glicko-2 models</strong> extend Elo by adding measures of player uncertainty and volatility; this is the first time Glicko-2 has been used for tennis. <strong>H2H</strong> uses historical head-to-head records and Bayesian inference. <strong>Ranking models</strong> use official ATP ranking points and position, with four variants from simple position difference to enhanced with momentum and consistency.</p>
+<p><strong>Elo models</strong> use a dynamic skill rating system to track players and predict winners; as a reminder, these tend to be the current tennis prediction standard operating procedure. <strong>Glicko-2 models</strong> extend Elo by adding measures of player uncertainty and volatility; this is the first time Glicko-2 has been used for tennis. <strong>H2H</strong> uses historical head-to-head records and Bayesian inference. <strong>Ranking models</strong> use official ATP ranking points and position, with four variants from simple position difference to enhanced with momentum and consistency.</p>
 </section>
 <section id="overall-performance" class="level2">
 <h2 class="anchored" data-anchor-id="overall-performance">Overall Performance</h2>
@@ -209,8 +209,8 @@ ul.task-list li input[type="checkbox"] {
 </div>
 <p>The headline finding: <strong>Glicko-2 models won hugely in accuracy, but Elo models still win at Brier.</strong></p>
 <p>Glicko-2 Surface leads accuracy at 79.0%, nearly 10 points above Elo Surface at 68.6%. But Elo Surface wins on Brier — 0.2022 versus 0.2083. This is the accuracy-calibration tradeoff in action: Glicko-2 produces more extreme probabilities when confident (low RD). It’s willing to say 95% when Elo would say 80%. When it’s right, that boosts accuracy; when it’s wrong, it tanks Brier.</p>
-<p>H2H underperforms at 54% accuracy and 0.243 Brier — limited coverage and sparse history make it unreliable as a standalone model. It’s better as a supplementary signal.</p>
-<p>All four ranking variants landed at identical 65.6% accuracy, confirming that points contain all the signal and the extras don’t help on accuracy. On Brier, Points (0.2124) does beat Position (0.2266) — more granular information improves calibration even when it doesn’t change which player you pick.</p>
+<p>H2H unsurprisingly underperforms at 54% accuracy and 0.243 Brier. Its limited coverage and sparse history make it unreliable as a standalone model. It’s better as a supplementary signal.</p>
+<p>All four ranking variants landed at identical 65.6% accuracy, confirming that points contain all the signal and the extras don’t help on accuracy. On Brier, Points (0.2124) does beat Position (0.2266), which shows that more granular information improves calibration even when it doesn’t change which player you pick.</p>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -233,9 +233,9 @@ ul.task-list li input[type="checkbox"] {
 <figcaption>Base model accuracy by surface</figcaption>
 </figure>
 </div>
-<p>For most models, <strong>grass is the easiest surface to predict, and clay second.</strong> Glicko-2 Surface hits 83.9% on grass versus 76.9% on hard — a 7 percentage point gap. This makes sense: grass has the shortest season, the most specialized player pool, and the least variability. Favorites dominate.</p>
-<p>Elo Surface doesn’t show the same improvement on grass as Glicko-2. Why? Elo’s fixed 50/50 blend doesn’t adapt to uncertainty. Glicko-2’s RD-weighted blending trusts the surface rating more when it’s confident, which pays off on grass where specialists stand out.</p>
-<p>Ranking models are flat across surfaces — they don’t capture surface-specific skill, just overall ranking. About 65–66% regardless of surface.</p>
+<p>For most models, <strong>grass is the easiest surface to predict, and clay second.</strong> Glicko-2 Surface hits 83.9% on grass versus 76.9% on hard: a 7 percentage point gap. This makes sense: grass has the shortest season, the most specialized player pool, and the least variability. Favorites dominate.</p>
+<p>Elo Surface doesn’t show the same improvement on grass as Glicko-2. Why? Elo’s fixed 50/50 blend doesn’t adapt to uncertainty. Glicko-2’s RD-weighted blending trusts the surface rating more when it’s confident, which pays off on grass where specialists (or rather, the few good grass players/good movers on grass currently in the mens’ game) stand out.</p>
+<p>Ranking models are flat across surfaces since they don’t capture surface-specific skill, just overall ranking. About 65–66% regardless of surface.</p>
 </section>
 <section id="calibration-by-surface" class="level2">
 <h2 class="anchored" data-anchor-id="calibration-by-surface">Calibration by Surface</h2>
@@ -245,8 +245,8 @@ ul.task-list li input[type="checkbox"] {
 <figcaption>Base model Brier by surface</figcaption>
 </figure>
 </div>
-<p>Here’s an interesting twist: <strong>clay has the best Brier scores despite grass having the best accuracy.</strong> Elo Surface on clay hits 0.189 — the best calibration of any model-surface combination in the base models.</p>
-<p>Accuracy rewards being right. Calibration rewards honest confidence. On grass, models are often overconfident — they say 90% when they should say 80%. On clay, confidence levels match actual outcomes better. Clay rewards consistent, defensive play and has longer rallies — outcomes are more predictable relative to expectations, and models can better estimate their own uncertainty.</p>
+<p>Here’s an interesting twist: <strong>clay has the best Brier scores despite grass having the best accuracy.</strong> Elo Surface on clay hits 0.189, which is the best calibration of any model-surface combination in the base models.</p>
+<p>Accuracy rewards being right. Calibration rewards honest confidence. On grass, models are often overconfident — they say 90% when they should say 80%. On clay, confidence levels match actual outcomes better. Clay often rewards consistent, more defensive play and has longer rallies, so outcomes are more predictable relative to expectations, and models can better estimate their own uncertainty.</p>
 <p>In other words, on clay, when a model says 70% confident, the outcome happens about 70% of the time.</p>
 </section>
 <section id="grand-slams-vs.-masters" class="level2">
@@ -258,14 +258,14 @@ ul.task-list li input[type="checkbox"] {
 </figure>
 </div>
 <p><strong>Every model is more accurate at Grand Slams (best-of-5) than Masters (best-of-3).</strong> Glicko-2 Surface hits 81.3% at Slams versus 73.6% at Masters. The gap is consistent: about 5–8 percentage points across all models.</p>
-<p>This is not shocking and has been found time and time again in tennis data analysis. Best-of-5 format favors the better player: more sets means more time to recover from a slow start, higher stamina demands, and less luck in the outcome. In best-of-3, one bad service game can cost you the match. In best-of-5, the better player has more opportunities to assert their skill — fluky losses get smoothed out.</p>
+<p>This is not shocking and has been found time and time again in tennis data analysis. Best-of-5 format favors the better player: more sets means more time to recover from a slow start, higher stamina demands, and less luck in the outcome. In best-of-3, one bad service game can cost you the match. In best-of-5, the better player has more opportunities to assert their skill so fluky losses typically get smoothed out.</p>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
 <p><img src="images/base_model_brier_gsvsms.png" class="img-fluid figure-img"></p>
 <figcaption>Base model Brier: Grand Slams vs Masters</figcaption>
 </figure>
 </div>
-<p>Same pattern for calibration: every model has better Brier at Grand Slams than Masters. Elo Surface hits 0.197 at Slams — the best calibration we see anywhere in the base models. Best-of-5 reduces variance, so when models express confidence, they’re more often right.</p>
+<p>Same pattern for calibration: every model has better Brier at Grand Slams than Masters. Elo Surface hits 0.197 at Slams which is the best calibration we see anywhere in the base models. Best-of-5 reduces variance, so when models express confidence, they’re more often right.</p>
 </section>
 <section id="performance-over-time" class="level2">
 <h2 class="anchored" data-anchor-id="performance-over-time">Performance Over Time</h2>
@@ -281,8 +281,8 @@ ul.task-list li input[type="checkbox"] {
 <figcaption>Base model accuracy over time</figcaption>
 </figure>
 </div>
-<p>Models performed best around 2016 — peak Big 4 era — then accuracy dropped and Brier worsened into 2019. This reflects the “change of the guard”: Federer, Nadal, and Djokovic dominated predictably, then younger players disrupted the hierarchy.</p>
-<p>2019 was the trough — the most uncertainty as the next generation emerged but hadn’t established themselves yet. Rating systems rely on accumulated match history; when new players rise quickly, their ratings lag behind their true skill. The models are essentially “catching up” to the new order.</p>
+<p>Models performed best around 2016 — peak Big 3/4 era — then accuracy dropped and Brier worsened into 2019. This reflects the “change of the guard”: Federer, Nadal, and Djokovic dominated predictably, then younger players disrupted the hierarchy.</p>
+<p>2019 was the trough, or the most uncertainty, when the next generation was emerging but hadn’t established themselves yet. Rating systems rely on accumulated match history; when new players rise quickly, their ratings lag behind their true skill. The models are essentially “catching up” to the new order.</p>
 <p>By 2024, models are recovering slightly as Sinner, Alcaraz, and others solidify their positions. In 2025, I would actually expect that accuracy has gone back up a bit and Brier down — the top 10 is beginning to reform with younger guys and head towards more of an equilibrium again, though I don’t think this will fully stabilize upwards again for another 3ish years.</p>
 </section>
 <section id="performance-by-tournament-round" class="level2">
@@ -293,8 +293,8 @@ ul.task-list li input[type="checkbox"] {
 <figcaption>Base model accuracy by tournament round</figcaption>
 </figure>
 </div>
-<p>Models are more accurate in later rounds, but <strong>tend to do best in quarterfinals</strong>, not finals. Glicko-2 Surface hits 82.4% in quarterfinals — the best cell in this entire heatmap.</p>
-<p>Why quarterfinals? By then, the field is filtered to well-known players, but matchups are still lopsided — in a theoretical tournament bracket where everyone keeps their seed, 1 plays 8, 2 plays 7, and so on. These are matches that feature well-known players but are still pretty likely to go one way. Finals drop back down because you’re often predicting between two elite players of similar strength — closer to a coin flip between rank 1 and rank 2.</p>
+<p>Models are more accurate in later rounds, but <strong>tend to do best in quarterfinals</strong>, not finals. Glicko-2 Surface hits 82.4% in quarterfinals, which is the best cell in this entire heatmap.</p>
+<p>Why quarterfinals? By then, the field is filtered to well-known players, but matchups are still lopsided. In a theoretical tournament bracket where everyone keeps their seed, 1 plays 8, 2 plays 7, and so on. These are matches that feature well-known players but are still pretty likely to go one way. Finals drop back down because you’re often predicting between two elite players of similar strength which is closer to a coin flip between rank 1 and rank 2.</p>
 <p>Early rounds are hardest: qualifying is near-random for most models, especially H2H at 47.2%.</p>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
@@ -302,8 +302,8 @@ ul.task-list li input[type="checkbox"] {
 <figcaption>Base model Brier by tournament round</figcaption>
 </figure>
 </div>
-<p>Brier reveals the same patterns, but here <strong>Elo wins over Glicko-2 in quarterfinals</strong> — 0.150 versus 0.183. Glicko-2’s accuracy advantage doesn’t translate to calibration. Its extreme predictions boost accuracy when right but hurt Brier when wrong. In quarterfinals, Elo’s more conservative probabilities end up being better calibrated — it doesn’t overcommit.</p>
-<p>Ranking models (Points, Joint, Enhanced) actually have excellent Brier in quarterfinals — 0.161 to 0.163. By quarterfinals, ranking gaps are meaningful and stable. A matchup between #3 and #12 is well-characterized by points difference — the simple signal works when the field is filtered.</p>
+<p>Brier reveals the same patterns, but here <strong>Elo wins over Glicko-2 in quarterfinals</strong> — 0.150 versus 0.183. Glicko-2’s accuracy advantage doesn’t translate to calibration. Its extreme predictions boost accuracy when right but hurt Brier when wrong. In quarterfinals, Elo’s more conservative probabilities end up being better calibrated since it doesn’t overcommit.</p>
+<p>Ranking models (Points, Joint, Enhanced) actually have excellent Brier in quarterfinals — 0.161 to 0.163. By quarterfinals, ranking gaps are meaningful and stable. A matchup between #3 and #12 is well-characterized by points difference so the simple signal works when the field is filtered.</p>
 </section>
 <section id="base-model-conclusions" class="level2">
 <h2 class="anchored" data-anchor-id="base-model-conclusions">Base Model Conclusions</h2>
